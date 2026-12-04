@@ -21,6 +21,7 @@ LIMITS_FILE = Path(__file__).parent / "run" / "needle_limits.json"
 UP_SIGN = -1  # rack.py: a negative distance raises the needle
 COUNTS_PER_MM = 4096 / (math.pi * 24)  # until a move reports its own ratio: 24 mm pinion, 4096 counts a turn
 MAX_STEP_MM = 10.0
+SEGMENT_MM = 19.0  # rack.py refuses a command over 20 mm; a longer travel is split, with a margin
 AT_LIMIT_COUNTS = 2  # the servo settles within a count or two
 RAISED_MM = 0.3  # this close to the top limit counts as raised for an XY move
 FRESH_S = 15.0  # a position older than this is read again before it is trusted
@@ -100,16 +101,38 @@ class Needle:
         """Millimetres the needle can still travel in this direction before the limit."""
         return (self._depth(self.limits[stop]) - self._depth(self._read())) * (-1 if direction == "up" else 1)
 
+    @staticmethod
+    def _segments(mm):
+        """Split a travel into pieces that rack.py will accept (it refuses over 20 mm per command).
+
+        The pieces are equal and at most SEGMENT_MM. Rounding them down to a thousandth leaves a
+        remainder of a few thousandths of a millimetre, less than one servo count; it goes into the
+        last piece, which therefore stays far below rack.py's 20 mm, instead of costing a command."""
+        count = max(1, math.ceil(round(mm, 6) / SEGMENT_MM))
+        piece = math.floor(mm / count * 1000) / 1000
+        pieces = [piece] * count
+        pieces[-1] = round(mm - piece * (count - 1), 3)
+        return pieces
+
     def _go(self, direction, mm):
-        done, last = self._rack((UP_SIGN if direction == "up" else -UP_SIGN) * mm)
-        self.position = None
-        require(done.returncode == 0, "舵机移动失败：" + (last or f"退出码 {done.returncode}"), 503)
-        reached = re.search(r"reached\s+(-?\d+)", done.stdout)
-        if reached:
-            self.position, self.position_time = int(reached.group(1)), time.monotonic()
-        ratio = re.search(r"start=(-?\d+)\s+target=(-?\d+)\s+\(([-+]?[\d.]+)\s*mm", done.stdout)
-        if ratio and abs(float(ratio.group(3))) >= 1:
-            self.counts_per_mm = abs((int(ratio.group(2)) - int(ratio.group(1))) / float(ratio.group(3)))
+        """Travel mm in one direction, in as many rack.py commands as it takes.
+
+        Each command ends with a reading, so a failure part-way stops there and says how far it got."""
+        sign = UP_SIGN if direction == "up" else -UP_SIGN
+        pieces, last, done_mm = self._segments(mm), "", 0.0
+        for index, piece in enumerate(pieces):
+            done, last = self._rack(sign * piece)
+            self.position = None
+            if done.returncode != 0:
+                where = f"（共 {len(pieces)} 段，第 {index + 1} 段失败，已走 {done_mm:.3f} / {mm:.3f} mm）" if len(pieces) > 1 else ""
+                raise CenterError("舵机移动失败：" + (last or f"退出码 {done.returncode}") + where, 503)
+            done_mm += piece
+            reached = re.search(r"reached\s+(-?\d+)", done.stdout)
+            if reached:
+                self.position, self.position_time = int(reached.group(1)), time.monotonic()
+            ratio = re.search(r"start=(-?\d+)\s+target=(-?\d+)\s+\(([-+]?[\d.]+)\s*mm", done.stdout)
+            if ratio and abs(float(ratio.group(3))) >= 1:
+                self.counts_per_mm = abs((int(ratio.group(2)) - int(ratio.group(1))) / float(ratio.group(3)))
         return last
 
     def move(self, direction, mm=None):

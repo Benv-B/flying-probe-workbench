@@ -81,15 +81,21 @@ class FakeMotion:
 
 
 class FakeRack:
-    """Stands in for rack.py: the same output lines; a negative distance raises the needle."""
+    """Stands in for rack.py: the same output lines; a negative distance raises the needle.
+
+    Like the real script it refuses a command of zero or over 20 mm without moving, and it can be told
+    to fail on the Nth command (fail_on) to test a travel that is cut short part-way."""
     def __init__(self):
-        self.position, self.calls, self.fail = 1500, [], False
+        self.position, self.calls, self.fail, self.fail_on = 1500, [], False, None
 
     def __call__(self, command, cwd, capture_output, text, timeout):
         self.calls.append(command[1:])
-        if self.fail:
+        if self.fail or (self.fail_on is not None and len(self.calls) == self.fail_on):
             return subprocess.CompletedProcess(command, 1, "", "Traceback (most recent call last):\nSerialException: port busy\n")
         mm, start = float(command[3]), self.position
+        if command[2] == "move" and mm != 0 and not 0 < abs(mm) <= 20.0:
+            return subprocess.CompletedProcess(command, 1, f"position={start} voltage=7.8V temp=27C torque=1 moving=0\n",
+                                               "mm must be non-zero and within +/-20.0\n")
         self.position = start + round(mm * 4096 / (math.pi * 24))
         return subprocess.CompletedProcess(command, 0, (
             f"position={start} voltage=7.8V temp=27C torque=1 moving=0\n"
@@ -619,6 +625,99 @@ class BridgeTests(unittest.TestCase):
         with self.assertRaises(hc.CenterError):
             self.head.move_step([150.5, 150.])  # the real hook, which is Needle.clear
         self.assertEqual(len(self.rack.calls), calls)
+
+    # The real limits taught on the machine: 8.1 / 19.9 / 43.9 mm below count zero. Going from the
+    # base plate to the top is 35.84 mm, more than the 20 mm rack.py accepts in one command.
+    REAL = dict(top=440, pcb=1079, floor=2387)
+
+    def moves(self):
+        return [float(call[2]) for call in self.rack.calls if call[1] == "move" and float(call[2]) != 0]
+
+    def test_40_the_fake_rack_refuses_what_the_real_one_refuses(self):
+        done = self.rack(["python", "rack.py", "move", "35.840", "--delay", "0"], None, True, True, 20)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("within +/-20.0", done.stderr)
+        self.assertEqual(self.rack.position, 1500)  # it did not move
+
+    def test_41_one_click_to_the_top_from_the_base_plate_is_split_and_arrives(self):
+        self.teach(**self.REAL)
+        self.post("needle_limit", {"lower": "floor"})
+        self.rack.position = self.REAL["floor"]
+        self.needle.position = None
+        self.rack.calls.clear()
+        up = self.post("needle", {"direction": "up"})
+        self.assertEqual(up.status_code, 200, up.get_json())
+        self.assertLessEqual(abs(self.rack.position - self.REAL["top"]), 2)
+        steps = self.moves()
+        self.assertGreater(len(steps), 1)
+        self.assertTrue(all(0 < abs(step) <= 19.01 for step in steps), steps)
+        self.assertTrue(all(step < 0 for step in steps), steps)  # every piece raises
+        self.assertAlmostEqual(-sum(steps), (self.REAL["floor"] - self.REAL["top"]) * math.pi * 24 / 4096, delta=.01)
+        self.assertEqual(up.get_json()["result"]["limit"], "top")
+
+    def test_42_one_click_down_to_the_base_plate_is_split_and_stops_on_the_limit(self):
+        self.teach(**self.REAL)
+        self.post("needle_limit", {"lower": "floor"})
+        self.rack.position = self.REAL["top"]
+        self.needle.position = None
+        self.rack.calls.clear()
+        down = self.post("needle", {"direction": "down"})
+        self.assertEqual(down.status_code, 200, down.get_json())
+        self.assertLessEqual(self.rack.position, self.REAL["floor"])  # never past the limit
+        self.assertGreaterEqual(self.rack.position, self.REAL["floor"] - 2)
+        steps = self.moves()
+        self.assertGreater(len(steps), 1)
+        self.assertTrue(all(0 < step <= 19.01 for step in steps), steps)
+
+    def test_43_the_automatic_raise_before_xy_works_from_the_base_plate(self):
+        self.teach(**self.REAL)
+        self.rack.position = self.REAL["floor"]
+        self.needle.position = None
+        self.rack.calls.clear()
+        moved = self.post("move", {"x": 20, "y": 30})
+        self.assertEqual(moved.status_code, 200, moved.get_json())
+        self.assertTrue(moved.get_json()["needle_raised"])
+        self.assertTrue(all(abs(step) <= 19.01 for step in self.moves()), self.moves())
+        self.assertLessEqual(abs(self.rack.position - self.REAL["top"]), 2)
+        self.assertEqual([path for path, _ in self.motion.posts], ["/api/move"])
+
+    def test_44_a_failure_part_way_stops_there_and_says_how_far_it_got(self):
+        self.teach(**self.REAL)
+        self.rack.position = self.REAL["floor"]
+        self.needle.position = None
+        self.rack.calls.clear()
+        self.rack.fail_on = 3  # command 1 reads the position, command 2 is the first piece, 3 the second
+        up = self.post("needle", {"direction": "up"})
+        self.assertEqual(up.status_code, 503)
+        message = up.get_json()["error"]
+        self.assertIn("第 2 段失败", message)
+        self.assertRegex(message, r"已走 17\.9\d\d / 35\.8\d\d mm")  # the room is 35.84 mm, cut to whole thousandths
+        self.assertEqual(len(self.moves()), 2)  # the first piece, then the one that failed; nothing after it
+        # The position is unknown after a failure and read again before the next move.
+        self.assertIsNone(self.needle.position)
+        self.rack.fail_on = None
+        self.assertEqual(self.post("needle", {"direction": "up"}).status_code, 200)
+        self.assertLessEqual(abs(self.rack.position - self.REAL["top"]), 2)
+
+    def test_45_a_failure_part_way_blocks_xy_when_raising_is_on_and_not_when_off(self):
+        self.teach(**self.REAL)
+        self.rack.position = self.REAL["floor"]
+        self.needle.position = None
+        self.rack.calls.clear()
+        self.rack.fail_on = 3  # the position read, the first piece, then the second piece fails
+        self.assertEqual(self.post("move", {"x": 20, "y": 30}).status_code, 503)
+        self.assertEqual(self.motion.posts, [])  # XY was not sent while the needle might still be down
+        self.rack.fail_on = None
+        self.post("needle_limit", {"auto_raise": False})
+        self.assertEqual(self.post("move", {"x": 20, "y": 30}).status_code, 200)
+
+    def test_46_segments_cover_the_travel_and_stay_under_the_rack_limit(self):
+        for mm in (0.001, 0.5, 10, 11.76, 18.999, 19, 19.001, 24.08, 35.84, 38, 100, 113.998):
+            pieces = nd.Needle._segments(mm)
+            self.assertTrue(all(0 < p < 20 for p in pieces), (mm, pieces))
+            self.assertAlmostEqual(sum(pieces), mm, delta=.0006)
+            self.assertEqual(len(pieces), max(1, math.ceil(mm / nd.SEGMENT_MM)), (mm, pieces))
+        self.assertEqual(nd.Needle._segments(11.76), [11.76])  # a short travel is one command, as before
 
 
 if __name__ == "__main__":
