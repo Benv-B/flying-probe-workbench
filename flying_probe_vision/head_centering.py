@@ -684,7 +684,7 @@ class HeadCentering:
         self.motion.connect()
         _, actual = self.status()
         self.origin = self.last_xy = actual.copy()
-        self.safe_xy(actual)
+        require(np.all(actual >= 1) and np.all(actual <= 299), "机头还在回零点（工作范围之外），请先移到板子上方再拍图")
         self.camera(initialize=True)
         if self.cal_camera != self.camera_info:
             self.j = self.m = self.cal_camera = None
@@ -753,7 +753,9 @@ class HeadCentering:
             prediction = self.j@(self.last_xy-before)
             found, detail = reacquire(current, following, target, prediction, template)
             observed = found-target
-            require(np.linalg.norm(observed-prediction) <= max(3.0, 0.15*np.linalg.norm(prediction)),
+            # The 5 px floor (about 0.4 mm) covers backlash: the first move starts from wherever
+            # a manual jog left the head. It is still less than a 0.5 mm pad pitch.
+            require(np.linalg.norm(observed-prediction) <= max(5.0, 0.15*np.linalg.norm(prediction)),
                     "本步图像位移偏离预计，请重新标定")
             self.record(kind="track", displacement_px=observed.tolist(), **detail)
             target, current = found, following
@@ -935,7 +937,7 @@ class HeadCentering:
             require(self.state["phase"] == "target_ready" and self.fiducial is not None, "请先拍图并选择同平面标记")
             self._check_selection(body.get("reference_id"))
             self.update(target_px=None, error_px=None, validation=None)
-            self._begin("preparing", "正在使用同一局部标记自动标定方向、比例与双向到位差…", self._prepare)
+            self._begin("preparing", "正在用选定的标记自动标定方向与比例…", self._prepare)
             return self.snapshot()
 
     def capture(self):

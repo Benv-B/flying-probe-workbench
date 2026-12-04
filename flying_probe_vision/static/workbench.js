@@ -68,7 +68,6 @@
   // Something is moving or changing: poll fast so the controls unlock as soon as it is over.
   const inProgress = () => { const m = S.bridge && S.bridge.motion;
     return !!(m && (m.state === 'Run' || m.target != null || m.homing || m.initializing)) || headBusy() || !!(S.bridge && S.bridge.head_busy); };
-  const errorText = d => d && Number.isFinite(d.error_px) && Number.isFinite(d.error_mm) ? '（误差 ' + d.error_px.toFixed(2) + ' px / ' + d.error_mm.toFixed(3) + ' mm）' : '';
   const fmtTime = v => { const t = typeof v === 'number' ? new Date(v < 1e12 ? v * 1000 : v) : new Date(v); if (isNaN(t)) return '';
     const p = n => String(n).padStart(2, '0'); return p(t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes()); };
   const num2 = v => Number.isFinite(v) ? v.toFixed(2) : '—';
@@ -133,7 +132,7 @@
     S.head = d; S.headAt = Date.now();
     // prepared may already be true before this run (saved calibration), so only a finished prepare ends the calibrate mode
     if (previous && previous.busy && !d.busy && S.headMode === 'calibrate' && d.prepared && !['selecting', 'target_ready'].includes(d.phase)) {
-      S.headMode = 'observe'; resetHeadImage(); message('局部标定通过' + errorText(d) + '。点击近焦画面上方的“拍图居中”，再选择焊盘。');
+      S.headMode = 'observe'; resetHeadImage(); message('局部标定通过。点击近焦画面上方的“拍图居中”，再选择焊盘。');
     }
     render();
   }
@@ -167,7 +166,7 @@
     try {
       const d = await request('/api/head/center/' + action, 'POST', body, { 'X-Center-Token': S.head.token }, 6500);
       if (operation !== S.operation) return;
-      applyHead(d); message((d.message || '请求已接收') + errorText(d));
+      applyHead(d); message(d.message || '请求已接收');
     } catch (e) {
       if (operation !== S.operation) return;
       if (e.uncertain && ['prepare', 'start', 'repeatability'].includes(action)) S.uncertain = true;
@@ -276,7 +275,7 @@
     $('calibrationBadge').className = 'mini-badge ' + (d && d.prepared ? 'good' : '');
     const target = d && d.calibration_target;
     $('targetSummary').textContent = target && finitePair(target.point_px) ? '已选 (' + target.point_px.map(v => v.toFixed(1)).join(', ') + ') px' : '尚未选点';
-    $('calibrationMessage').textContent = d && d.message ? d.message + errorText(d) : '连接近焦服务中…';
+    $('calibrationMessage').textContent = d && d.message || '连接近焦服务中…';
     $('calibrationInfo').textContent = calibrationText(d && d.calibration);
     $('repeatabilityInfo').textContent = repeatabilityText(d && d.repeatability);
     const v = d && d.validation;

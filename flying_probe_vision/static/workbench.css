@@ -155,8 +155,10 @@ button.stop { height: 42px; padding: 0 22px; font-size: 16px; letter-spacing: .0
 .calibration-card > summary::-webkit-details-marker { display: none; }
 .calibration-card > summary::before { content: "›"; width: 12px; color: var(--text-3); font-size: 18px; line-height: 1; transition: transform .15s; }
 .calibration-card[open] > summary::before { transform: rotate(90deg); }
-.summary-title { font-weight: 650; }
-.summary-note { margin-left: auto; }
+.summary-title { flex-shrink: 0; font-weight: 650; white-space: nowrap; }
+.calibration-card > summary .mini-badge { flex-shrink: 0; white-space: nowrap; }
+#calibrationInfo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-note { flex-shrink: 0; margin-left: auto; white-space: nowrap; }
 .mini-badge {
   display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 6px;
   background: var(--surface-3); border: 1px solid var(--line-strong); color: var(--text-2); font-size: 12.5px;
@@ -234,12 +236,12 @@ button.stop { height: 42px; padding: 0 22px; font-size: 16px; letter-spacing: .0
 }
 
 /* ---------- smaller screens ---------- */
+@media (max-width: 1500px) { .summary-note { display: none; } }
 @media (max-width: 1180px) {
   .workspace { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 14px 16px 24px; }
   .camera-grid { grid-template-columns: 1fr; }
   .image-viewport { max-height: 44vh; }
   .calibration-content { grid-template-columns: 1fr; }
-  .summary-note { display: none; }
   .jog-pad { grid-template-columns: repeat(3, 58px); }
   .jog-pad button { width: 58px; }
 }
