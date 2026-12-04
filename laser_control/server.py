@@ -86,6 +86,10 @@ def find_machine_port():
 
 class Machine:
     service_id = SERVICE_ID
+    ARRIVE_MM = 0.05  # a move counts as finished when an Idle report is this close to the target
+    LOST_S = 1.5  # fresh Idle reports away from the target for this long mean the move was lost
+    status_count = 0  # number of "<...>" status reports parsed so far
+    sent_move = None  # (x, y, monotonic time, status_count) of the last acknowledged G1
 
     def __init__(self, port, baud):
         self.configured_port = port  # Explicit override; self.port records the currently open device.
@@ -324,6 +328,7 @@ class Machine:
                 m = re.match(r"<([A-Za-z]+)(?::(\d+))?\|MPos:(-?[\d.]+),(-?[\d.]+)", line)
                 if m:
                     prev_state = self.state
+                    self.status_count += 1
                     self.state = m.group(1)
                     self.hold_sub = m.group(2)
                     self.x = float(m.group(3))
@@ -505,10 +510,30 @@ class Machine:
             cx, cy = self.cmd_pos
             tx, ty, f = t
             if abs(tx - cx) < 0.02 and abs(ty - cy) < 0.02:
+                # Already commanded. GRBL acks when a move is queued, so keep the target until
+                # a status report received after the G1 was sent shows Idle at the target.
                 with self.action_lock:
-                    if self.target is t:
-                        self.target = None
+                    if self.target is not t:
+                        continue
+                    sm = self.sent_move
+                    if sm is None or abs(sm[0] - tx) >= 0.02 or abs(sm[1] - ty) >= 0.02:
+                        self.target = None  # target equals the current position: nothing was sent
                         self.target_event.clear()
+                        continue
+                    if self.status_count > sm[3] and self.state == "Idle":
+                        if abs(self.x - tx) < self.ARRIVE_MM and abs(self.y - ty) < self.ARRIVE_MM:
+                            self.target = None
+                            self.sent_move = None
+                            self.target_event.clear()
+                            continue
+                        if time.monotonic() - sm[2] > self.LOST_S:
+                            self.target = None
+                            self.sent_move = None
+                            self.cmd_pos = None
+                            self.target_event.clear()
+                            self.msg = "移动未到达目标位置，请检查后重试"
+                            continue
+                time.sleep(0.03)
                 continue
             remaining = math.hypot(self.x - cx, self.y - cy)
             if remaining > LEAD_MM:
@@ -525,6 +550,7 @@ class Machine:
                     if self.target is t and epoch == self.action_epoch:
                         self.cmd_pos = (tx, ty)
                         self.last_send = time.time()
+                        self.sent_move = (tx, ty, time.monotonic(), self.status_count)
             except MotionCancelled:
                 with self.action_lock:
                     if self.target is t:
