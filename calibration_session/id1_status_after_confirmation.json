@@ -1,0 +1,22 @@
+{
+  "connected": true,
+  "state": "Idle",
+  "x": 60.77,
+  "y": 246.22,
+  "pn": "",
+  "homed": true,
+  "homing": false,
+  "msg": "回零完成",
+  "target": null,
+  "limits": [
+    1.0,
+    299.0,
+    1.0,
+    299.0
+  ],
+  "feed": {
+    "min": 300,
+    "default": 3000,
+    "max": 6000
+  }
+}

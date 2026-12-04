@@ -1,0 +1,60 @@
+# Python / JavaScript dependencies and generated build files
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/*.egg-info/
+**/node_modules/
+**/build/
+**/dist/
+/laser_control/libs/
+
+# Runtime state may contain service tokens. Curated test archives live elsewhere.
+/flying_probe_vision/run/
+/laser_control/run/
+/flying_probe_vision/snapshots/
+/flying_probe_vision/head_xy_session_*/
+/flying_probe_vision/head_settings.json
+/flying_probe_vision/global_settings.json
+/flying_probe_vision/global_calibration.json
+/flying_probe_vision/global_background.json
+/flying_probe_vision/global_background.png
+/flying_probe_vision/wizard_state.json
+/flying_probe_vision/wizard_reference.png
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.pid
+*.log
+!/calibration_session/homing_probe_*.log
+
+# Separate project and unrelated downloaded hardware references
+/auto_probe/
+/auto_probe.zip
+/fly_d8_official_*.webp
+/Fly-D8-*.pdf
+/Fly-D8-*.png
+
+# One-off local browser harnesses and superseded backups
+/calibration_session/*_browser_check.cjs
+/calibration_session/*_live_check.cjs
+/calibration_session/motion_camera_check.cjs
+/calibration_session/motion-index-before-camera.html
+/calibration_session/open_probe_console.before_workbench.vbs
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.bak
+*.tmp.tar.gz
+
+# JSON/PNG in calibration_session are intentionally versioned test data.

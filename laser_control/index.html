@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机头控制</title>
+<style>
+  :root { --bg:#14171c; --panel:#1d222a; --line:#2e3540; --text:#e6e9ee; --dim:#8b95a5; --accent:#3aa0ff; --ok:#3ecf8e; --warn:#ffb020; --bad:#ff5a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; padding:16px; max-width:1600px; margin:0 auto; align-items:start; }
+  .bed { min-width:0; }
+  .side { display:flex; flex-direction:column; gap:12px; position:sticky; top:16px; max-height:calc(100dvh - 32px); overflow-y:auto; scrollbar-width:thin; }
+  canvas { width:100%; aspect-ratio:1/1; display:block; background:#0f1217; border:1px solid var(--line); border-radius:8px; touch-action:none; cursor:default; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .card h3 { margin:0 0 8px; font-size:13px; color:var(--dim); font-weight:600; letter-spacing:.04em; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { background:#2a313c; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { background:#343c49; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.primary { background:#1f6feb; border-color:#1f6feb; }
+  button.stop { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:700; width:100%; padding:12px; font-size:16px; }
+  .pos { font:600 22px/1.2 Consolas,monospace; }
+  .pos small { display:block; font:12px "Microsoft YaHei"; color:var(--dim); font-weight:400; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#2a313c; }
+  .badge.Idle { background:#134e3a; color:var(--ok); } .badge.Run,.badge.Jog { background:#1c3d66; color:var(--accent); }
+  .badge.Alarm,.badge.Door { background:#5a1d20; color:var(--bad); } .badge.Home { background:#5a4413; color:var(--warn); }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:6px; justify-content:center; margin:6px 0; }
+  .pad button { padding:0; font-size:20px; }
+  .steps button.on { background:#1f6feb; border-color:#1f6feb; }
+  input[type=number] { width:78px; background:#0f1217; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; }
+  input[type=range] { width:100%; }
+  .msg { min-height:20px; color:var(--warn); font-size:13px; }
+  .banner { padding:10px 12px; border-radius:8px; background:#3a2a0e; border:1px solid #6b4d14; color:#ffd58a; }
+  .banner.bad { background:#3b1618; border-color:#7a2a2e; color:#ffb3b6; }
+  label { color:var(--dim); font-size:13px; }
+  .hint { color:var(--dim); font-size:12px; }
+  .hidden { display:none !important; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  button:focus-visible,a:focus-visible,summary:focus-visible,#cameraViewport:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .camera-panel { min-width:0; }
+  .camera-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .camera-heading h1 { font-size:18px; margin:0 0 3px; }
+  .camera-heading p { margin:0; color:var(--warn); }
+  .camera-links { display:flex; flex-wrap:wrap; gap:12px; padding-top:3px; }
+  .camera-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:13px 0 9px; }
+  .camera-toolbar .row { gap:6px; }
+  .camera-toolbar button[aria-pressed=true] { background:#1f6feb; border-color:#1f6feb; }
+  .camera-status { color:var(--dim); font-size:12px; }
+  .camera-status.error { color:var(--warn); }
+  .camera-move-controls { display:flex; gap:8px 16px; align-items:center; flex-wrap:wrap; padding:9px 11px; margin-bottom:9px; background:var(--panel); border:1px solid var(--line); border-radius:7px; }
+  .camera-move-controls label { display:flex; gap:7px; align-items:center; color:var(--text); cursor:pointer; }
+  #cameraMoveEnabled { width:17px; height:17px; accent-color:var(--accent); }
+  #cameraMoveStatus { flex:1 1 260px; color:var(--dim); font-size:12px; overflow-wrap:anywhere; }
+  #cameraMoveStatus.ready { color:var(--ok); }
+  #cameraMoveStatus.unavailable { color:var(--warn); }
+  #cameraViewport { width:100%; aspect-ratio:16/9; max-height:72vh; min-height:220px; position:relative; overflow:hidden; background:#0b0e13; border:1px solid var(--line); border-radius:8px; touch-action:pan-y; user-select:none; }
+  #cameraViewport.is-zoomed { cursor:grab; touch-action:none; }
+  #cameraViewport.move-enabled { cursor:crosshair; touch-action:none; border-color:var(--accent); }
+  #cameraViewport.move-busy { cursor:wait; }
+  #cameraViewport.is-dragging { cursor:grabbing; }
+  #cameraImage { position:absolute; left:50%; top:50%; max-width:none; transform-origin:center; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+  #cameraPlaceholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); padding:20px; text-align:center; pointer-events:none; }
+  #cameraTargetMarker { position:absolute; width:26px; height:26px; transform:translate(-50%,-50%); border:1px solid #fff; border-radius:50%; pointer-events:none; filter:drop-shadow(0 1px 2px #000); }
+  #cameraTargetMarker::before,#cameraTargetMarker::after { content:''; position:absolute; background:#ffb020; }
+  #cameraTargetMarker::before { left:11px; top:-5px; width:2px; height:34px; }
+  #cameraTargetMarker::after { left:-5px; top:11px; width:34px; height:2px; }
+  #cameraTargetHint { min-height:20px; margin-top:5px; color:var(--warn); font-size:13px; overflow-wrap:anywhere; }
+  .camera-hint { margin-top:8px; }
+  .coordinate-details { margin-top:18px; }
+  .coordinate-details summary { padding:10px 0; color:var(--dim); cursor:pointer; }
+  .coordinate-details[open] summary { color:var(--warn); }
+  .coordinate-details canvas { margin-top:4px; max-width:780px; }
+  @media (max-width:850px) {
+    .wrap { grid-template-columns:1fr; padding:12px; gap:18px; }
+    .side { position:static; max-height:none; overflow:visible; }
+    #cameraViewport { min-height:180px; max-height:none; }
+    .camera-heading h1 { font-size:17px; }
+    .camera-heading p { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bed">
+    <section id="cameraPanel" class="camera-panel" aria-label="全局相机观察区">
+      <div class="camera-heading">
+        <div>
+          <h1>全局相机实时预览</h1>
+          <p id="cameraModeHint">观察模式：点击画面不会移动机头。</p>
+        </div>
+        <nav class="camera-links" aria-label="相机和标定页面">
+          <a href="http://10.10.103.50:5000/global" target="_blank" rel="noopener">相机设置 ↗</a>
+          <a href="http://10.10.103.50:5000/calibrate" target="_blank" rel="noopener">连续标定 ↗</a>
+        </nav>
+      </div>
+      <div class="camera-toolbar">
+        <div class="row" role="group" aria-label="相机画面放大倍数">
+          <button id="cameraZoom1" type="button" data-camera-zoom="1" aria-pressed="true">1× 全图</button>
+          <button id="cameraZoom2" type="button" data-camera-zoom="2" aria-pressed="false">2×</button>
+          <button id="cameraZoom4" type="button" data-camera-zoom="4" aria-pressed="false">4×</button>
+          <button id="cameraReconnect" type="button">重新连接</button>
+        </div>
+        <span id="cameraStatus" class="camera-status" role="status" aria-live="polite">正在连接相机…</span>
+      </div>
+      <div class="camera-move-controls">
+        <label><input id="cameraMoveEnabled" type="checkbox" disabled> 点击画面移动</label>
+        <span id="cameraMoveStatus" role="status" aria-live="polite">正在检查标定和机头状态…</span>
+      </div>
+      <div id="cameraViewport" tabindex="0" role="region" aria-label="相机画面；默认仅观察，开启点击移动后点选位置会移动机头" aria-describedby="cameraModeHint cameraViewHint">
+        <img id="cameraImage" alt="全局相机实时画面" draggable="false">
+        <div id="cameraPlaceholder">正在连接相机…</div>
+        <div id="cameraTargetMarker" class="hidden" aria-hidden="true"></div>
+      </div>
+      <div id="cameraTargetHint" role="status" aria-live="polite"></div>
+      <div id="cameraViewHint" class="hint camera-hint">放大后拖动查看细节，拖动不会移动机头。开启“点击画面移动”后，单击直接移动到所选位置，停稳后才能再次点击。相机区方向键只平移画面，镜头视角不代表机器方向；Esc 急停。</div>
+    </section>
+    <details id="coordinateDetails" class="coordinate-details">
+      <summary id="coordinateSummary">坐标点选移动（展开后点击坐标图会移动机头）</summary>
+      <canvas id="cv" width="900" height="900"></canvas>
+      <div class="hint" style="margin-top:6px">在上方坐标图上点一下,机头就直接移动到那个位置。移动中再点,会在当前移动结束后前往新位置。激光始终关闭。Esc = 急停。</div>
+      <div class="hint" id="hoverInfo" style="margin-top:2px">&nbsp;</div>
+    </details>
+  </div>
+
+  <div class="side">
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <span id="state" class="badge">连接中</span>
+        <span id="homedTag" class="hint"></span>
+      </div>
+      <div class="row" style="margin-top:8px;gap:20px">
+        <div class="pos"><small>X (mm)</small><span id="px">--</span></div>
+        <div class="pos"><small>Y (mm)</small><span id="py">--</span></div>
+      </div>
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <button class="stop" id="btnStop">急停 (Esc)</button>
+
+    <div class="card">
+      <h3>机器</h3>
+      <div class="row">
+        <button class="primary" id="btnHome">回零</button>
+        <button id="btnUnlock">解锁</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>微动 / 校准</h3>
+      <div class="row steps" id="steps"></div>
+      <div class="pad">
+        <span></span><button data-d="up">↑</button><span></span>
+        <button data-d="left">←</button><span></span><button data-d="right">→</button>
+        <span></span><button data-d="down">↓</button><span></span>
+      </div>
+      <div class="hint">相机区和输入框外，也可以用键盘方向键微动。</div>
+    </div>
+
+    <div class="card">
+      <h3>移动到坐标</h3>
+      <div class="row">
+        <label>X <input type="number" id="gx" step="0.1" value="150"></label>
+        <label>Y <input type="number" id="gy" step="0.1" value="150"></label>
+        <button id="btnGo">移动</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>速度 <span id="feedVal" style="color:var(--text)"></span></h3>
+      <input type="range" id="feed">
+      <div class="row" style="margin-top:8px">
+        <label><input type="checkbox" id="flipX"> 左右翻转显示</label>
+        <label><input type="checkbox" id="flipY"> 上下翻转显示</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Camera gestures use natural image pixels; canvas display flips do not apply here.
+(() => {
+  const streamUrl = 'http://10.10.103.50:5000/stream_global.mjpg';
+  const panel = document.getElementById('cameraPanel');
+  const viewport = document.getElementById('cameraViewport');
+  const image = document.getElementById('cameraImage');
+  const status = document.getElementById('cameraStatus');
+  const placeholder = document.getElementById('cameraPlaceholder');
+  const moveEnabled = document.getElementById('cameraMoveEnabled');
+  const moveStatus = document.getElementById('cameraMoveStatus');
+  const modeHint = document.getElementById('cameraModeHint');
+  const targetHint = document.getElementById('cameraTargetHint');
+  const targetMarker = document.getElementById('cameraTargetMarker');
+  const zoomButtons = [...panel.querySelectorAll('[data-camera-zoom]')];
+  let zoom = 1, panX = 0, panY = 0, baseWidth = 0, baseHeight = 0;
+  let gesture = null, multiPointer = false, viewEpoch = 0;
+  const pointers = new Set();
+  let calibration = null, calibrationAt = 0, statusPending = false, imageReady = false;
+  let machine = null, machineAt = 0, machineVersion = 0;
+  let pendingMove = false, moveController = null, moveEpoch = 0, awaitingTarget = null, resultUnknown = false;
+  let targetPx = null;
+
+  function clearGesture() {
+    const id = gesture && gesture.id;
+    gesture = null;
+    pointers.clear();
+    multiPointer = false;
+    viewport.classList.remove('is-dragging');
+    if (id != null && viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
+    viewEpoch++;
+  }
+  function disarm() {
+    if (moveEnabled.checked) { moveEnabled.checked = false; clearGesture(); }
+  }
+  function calibrationReason() {
+    if (!calibration || Date.now() - calibrationAt > 8000) return '标定状态未更新，正在重新检查';
+    if (!calibration.ready) return calibration.reason || '标定暂不可用，请在连续标定页检查';
+    if (!Number.isFinite(calibration.revision)) return '标定版本无效，请重新检查';
+    if (!imageReady || !image.naturalWidth || !image.naturalHeight) return '请先连接相机预览';
+    const resolution = calibration.resolution;
+    if (!Array.isArray(resolution) || resolution[0] !== image.naturalWidth || resolution[1] !== image.naturalHeight) {
+      return '预览与标定的分辨率不一致，请检查相机设置';
+    }
+    return '';
+  }
+  function machineReason() {
+    if (!machine || Date.now() - machineAt > 2000 || !machine.connected) return '运动控制未连接';
+    if (machine.homing) return '正在回零，请等待机头停稳';
+    if (!machine.homed) return '请先在右侧点击“回零”';
+    if (machine.state !== 'Idle' || machine.target) return '机头正在运动或未就绪，请等待停稳';
+    return '';
+  }
+  function unavailableReason() {
+    return calibrationReason() || (resultUnknown ? '移动请求结果未知，请急停后再操作' : '') ||
+      (pendingMove ? '正在提交目标，请等待' : '') || (awaitingTarget ? '正在前往目标，请等待机头停稳' : '') || machineReason();
+  }
+  function refreshControls() {
+    const calReason = calibrationReason();
+    const machineUnsafe = !machine || Date.now() - machineAt > 2000 || !machine.connected || !machine.homed || machine.homing ||
+      !['Idle', 'Run', 'Jog'].includes(machine.state);
+    if (calReason || machineUnsafe || resultUnknown) disarm();
+    const reason = unavailableReason();
+    moveEnabled.disabled = !moveEnabled.checked && !!reason;
+    const validation = calibration && Number.isFinite(calibration.validation_mm)
+      ? `独立检验误差 ${calibration.validation_mm.toFixed(2)} mm；` : '';
+    moveStatus.textContent = validation + (reason || (moveEnabled.checked ? '点击移动已开启' : '标定可用，可开启点击移动'));
+    moveStatus.className = reason ? 'unavailable' : 'ready';
+    modeHint.textContent = moveEnabled.checked
+      ? (reason ? '点击移动已开启：等待机头就绪后才能点击。' : '点击移动已开启：单击画面会直接移动机头。')
+      : '观察模式：点击画面不会移动机头。';
+    viewport.classList.toggle('move-enabled', moveEnabled.checked);
+    viewport.classList.toggle('move-busy', moveEnabled.checked && !!reason);
+  }
+  function positionMarker() {
+    if (!targetPx || !image.naturalWidth) { targetMarker.classList.add('hidden'); return; }
+    const r = image.getBoundingClientRect(), v = viewport.getBoundingClientRect();
+    const x = r.left - v.left - viewport.clientLeft + targetPx[0] / image.naturalWidth * r.width;
+    const y = r.top - v.top - viewport.clientTop + targetPx[1] / image.naturalHeight * r.height;
+    targetMarker.style.left = x + 'px';
+    targetMarker.style.top = y + 'px';
+    targetMarker.classList.toggle('hidden', x < 0 || y < 0 || x > viewport.clientWidth || y > viewport.clientHeight);
+  }
+
+  function arrange() {
+    const width = viewport.clientWidth, height = viewport.clientHeight;
+    const aspect = image.naturalWidth && image.naturalHeight ? image.naturalWidth / image.naturalHeight : 16 / 9;
+    baseWidth = Math.min(width, height * aspect);
+    baseHeight = baseWidth / aspect;
+    const maxX = Math.max(0, (baseWidth * zoom - width) / 2);
+    const maxY = Math.max(0, (baseHeight * zoom - height) / 2);
+    panX = Math.max(-maxX, Math.min(maxX, panX));
+    panY = Math.max(-maxY, Math.min(maxY, panY));
+    image.style.width = baseWidth + 'px';
+    image.style.height = baseHeight + 'px';
+    image.style.transform = `translate(-50%, -50%) translate(${panX}px, ${panY}px) scale(${zoom})`;
+    viewport.classList.toggle('is-zoomed', zoom > 1);
+    zoomButtons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.cameraZoom) === zoom)));
+    positionMarker();
+  }
+  function setZoom(value) {
+    clearGesture();
+    panX *= value / zoom;
+    panY *= value / zoom;
+    zoom = value;
+    if (zoom === 1) panX = panY = 0;
+    arrange();
+  }
+  zoomButtons.forEach(button => button.addEventListener('click', () => setZoom(Number(button.dataset.cameraZoom))));
+
+  function connect() {
+    clearGesture();
+    disarm();
+    imageReady = false;
+    targetPx = null;
+    positionMarker();
+    status.textContent = '正在连接相机…';
+    status.className = 'camera-status';
+    placeholder.textContent = '正在连接相机…';
+    placeholder.classList.remove('hidden');
+    image.src = streamUrl + '?view=' + Date.now();
+    refreshControls();
+  }
+  image.addEventListener('load', () => {
+    imageReady = true;
+    placeholder.classList.add('hidden');
+    status.textContent = '预览已连接';
+    status.className = 'camera-status';
+    arrange();
+    refreshControls();
+  });
+  image.addEventListener('error', () => {
+    imageReady = false;
+    clearGesture();
+    disarm();
+    status.textContent = '相机预览断开，请点重新连接';
+    status.className = 'camera-status error';
+    placeholder.textContent = '未能载入相机画面。请检查相机服务，或点“重新连接”。';
+    placeholder.classList.remove('hidden');
+    refreshControls();
+  });
+  document.getElementById('cameraReconnect').addEventListener('click', connect);
+
+  // Both the image bounds and the viewport must contain the point: letterboxes are not targets.
+  function imagePoint(event) {
+    if (!imageReady || !image.naturalWidth || !image.naturalHeight) return null;
+    const r = image.getBoundingClientRect(), v = viewport.getBoundingClientRect();
+    const x = event.clientX, y = event.clientY;
+    if (x < v.left + viewport.clientLeft || x >= v.left + viewport.clientLeft + viewport.clientWidth ||
+        y < v.top + viewport.clientTop || y >= v.top + viewport.clientTop + viewport.clientHeight ||
+        x < r.left || x >= r.right || y < r.top || y >= r.bottom || !r.width || !r.height) return null;
+    return [Number(((x - r.left) / r.width * image.naturalWidth).toFixed(3)),
+      Number(((y - r.top) / r.height * image.naturalHeight).toFixed(3))];
+  }
+  async function submitMove(px) {
+    refreshControls();
+    if (!moveEnabled.checked || unavailableReason() || !window.cameraMotionBridge) return;
+    const epoch = ++moveEpoch;
+    const controller = new AbortController();
+    moveController = controller;
+    pendingMove = true;
+    targetPx = px;
+    positionMarker();
+    targetHint.textContent = '正在转换画面位置并提交移动…';
+    refreshControls();
+    try {
+      const result = await window.cameraMotionBridge.move({
+        px, resolution:[image.naturalWidth, image.naturalHeight], revision:calibration.revision,
+        f:window.cameraMotionBridge.getFeed()
+      }, controller.signal);
+      if (epoch !== moveEpoch) return;
+      if (!result.ok || !Array.isArray(result.xy) || result.xy.length !== 2 || !result.xy.every(Number.isFinite)) {
+        resultUnknown = !!result.uncertain || !!result.ok;
+        targetPx = null;
+        positionMarker();
+        disarm();
+        targetHint.textContent = resultUnknown
+          ? '移动请求结果未知；取消等待不等于停止，请按 Esc 急停后再操作。'
+          : (result.error || '未执行移动，请检查标定和机器状态后重新开启。');
+        void pollCalibration();
+        return;
+      }
+      awaitingTarget = {xy:result.xy, afterVersion:machineVersion};
+      window.cameraMotionBridge.setGoal(result.xy);
+      targetHint.textContent = `目标 X ${result.xy[0].toFixed(2)} · Y ${result.xy[1].toFixed(2)} mm，等待机头到位…`;
+    } catch (error) {
+      if (epoch !== moveEpoch) return;
+      resultUnknown = true;
+      disarm();
+      targetHint.textContent = '移动请求结果未知；请按 Esc 急停后再操作。';
+    } finally {
+      if (epoch === moveEpoch) { pendingMove = false; moveController = null; refreshControls(); }
+    }
+  }
+  moveEnabled.addEventListener('change', () => {
+    clearGesture();
+    if (moveEnabled.checked && unavailableReason()) moveEnabled.checked = false;
+    refreshControls();
+  });
+  viewport.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    pointers.add(event.pointerId);
+    viewport.focus({preventScroll:true});
+    if (pointers.size > 1 || !event.isPrimary) {
+      multiPointer = true;
+      if (gesture) gesture.moved = true;
+      return;
+    }
+    refreshControls();
+    gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, panX, panY, moved:false,
+      armed:moveEnabled.checked && !unavailableReason(), viewEpoch, startPx:imagePoint(event)};
+    if (zoom > 1 || moveEnabled.checked) {
+      event.preventDefault();
+      viewport.setPointerCapture(event.pointerId);
+    }
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) gesture.moved = true;
+    if (!gesture.moved || zoom === 1 || multiPointer) return;
+    event.preventDefault();
+    panX = gesture.panX + event.clientX - gesture.x;
+    panY = gesture.panY + event.clientY - gesture.y;
+    viewport.classList.add('is-dragging');
+    arrange();
+  });
+  function endGesture(event) {
+    const current = gesture && event.pointerId === gesture.id ? gesture : null;
+    const wasMulti = multiPointer || pointers.size > 1;
+    pointers.delete(event.pointerId);
+    if (!pointers.size) multiPointer = false;
+    if (!current) return;
+    gesture = null;
+    viewport.classList.remove('is-dragging');
+    if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+    if (event.type !== 'pointerup' || current.moved || wasMulti || !current.armed || !current.startPx ||
+        current.viewEpoch !== viewEpoch || Math.hypot(event.clientX - current.x, event.clientY - current.y) > 6) return;
+    const px = imagePoint(event);
+    if (px) void submitMove(px);
+  }
+  viewport.addEventListener('pointerup', endGesture);
+  viewport.addEventListener('pointercancel', endGesture);
+  viewport.addEventListener('lostpointercapture', event => {
+    if (gesture && event.pointerId === gesture.id) clearGesture();
+  });
+  viewport.addEventListener('pointerleave', event => {
+    if (gesture && event.pointerId === gesture.id && !viewport.hasPointerCapture(event.pointerId)) clearGesture();
+  });
+  // Arrow keys inside any camera control must not reach the document's machine jog handler.
+  // Escape is deliberately left untouched so the existing emergency stop remains global.
+  panel.addEventListener('keydown', event => {
+    const direction = {ArrowLeft:[1,0], ArrowRight:[-1,0], ArrowUp:[0,1], ArrowDown:[0,-1]}[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    event.stopPropagation();
+    clearGesture();
+    if (zoom > 1) {
+      panX += direction[0] * 40;
+      panY += direction[1] * 40;
+      arrange();
+    }
+  });
+  document.getElementById('coordinateSummary').addEventListener('keydown', event => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
+      event.preventDefault(); event.stopPropagation();
+    }
+  });
+  function onResize() { clearGesture(); arrange(); }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(viewport);
+  else window.addEventListener('resize', onResize);
+  window.addEventListener('blur', () => { clearGesture(); disarm(); refreshControls(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { clearGesture(); disarm(); refreshControls(); }
+    else void pollCalibration();
+  });
+  async function pollCalibration() {
+    if (statusPending || !window.cameraMotionBridge) return;
+    statusPending = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      calibration = await window.cameraMotionBridge.getCameraStatus(controller.signal);
+      calibrationAt = Date.now();
+    } catch (error) {
+      calibration = {ready:false, reason:'无法读取标定状态，请检查相机服务'};
+      calibrationAt = Date.now();
+    } finally {
+      clearTimeout(timeout);
+      statusPending = false;
+      refreshControls();
+    }
+  }
+  window.cameraPreview = {
+    setMachineState(state) {
+      machine = state;
+      machineAt = Date.now();
+      machineVersion++;
+      if (awaitingTarget && machineVersion > awaitingTarget.afterVersion && !machineReason() &&
+          Math.hypot(machine.x - awaitingTarget.xy[0], machine.y - awaitingTarget.xy[1]) < 0.3) {
+        targetHint.textContent = `已到达 X ${awaitingTarget.xy[0].toFixed(2)} · Y ${awaitingTarget.xy[1].toFixed(2)} mm`;
+        awaitingTarget = null;
+      }
+      refreshControls();
+    },
+    invalidatePending(reason) {
+      moveEpoch++;
+      if (moveController) moveController.abort();
+      moveController = null;
+      pendingMove = false;
+      awaitingTarget = null;
+      resultUnknown = false;
+      clearGesture();
+      disarm();
+      targetPx = null;
+      positionMarker();
+      targetHint.textContent = reason || '点击移动已关闭。';
+      refreshControls();
+    }
+  };
+  // The motion bridge and token are declared by the following script.
+  function startStatusPolling() { void pollCalibration(); setInterval(pollCalibration, 3000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startStatusPolling, {once:true});
+  else setTimeout(startStatusPolling, 0);
+  arrange();
+  connect();
+})();
+</script>
+<script>
+const TOKEN = "__TOKEN__";
+const BED = 300;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let S = null;                 // 最新状态
+let feed = 3000, step = 1;
+let flipX = localStorage.getItem('flipX') === '1';
+let flipY = localStorage.getItem('flipY') === '1';
+let goal = null;              // 最近一次点击的目标 {x,y},到达后清除
+let hover = null;             // 鼠标在台面上的位置 {x,y}
+$('flipX').checked = flipX; $('flipY').checked = flipY;
+
+async function api(path, body, options = {}) {
+  if (['/api/move', '/api/nudge', '/api/home', '/api/unlock'].includes(path)) {
+    window.cameraPreview?.invalidatePending('已切换至手动控制，点击画面移动已关闭。');
+  }
+  try {
+    const r = await fetch(path, { method: 'POST', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), signal:options.signal });
+    if (r.status === 403) { flash('请求被拒绝:页面已过期,请按 Ctrl+F5 刷新页面'); return { ok: false, error:'页面已过期，请按 Ctrl+F5 刷新页面' }; }
+    const j = await r.json();
+    if (!j.ok && j.error) flash(j.error);
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError') return {ok:false, aborted:true};
+    flash('与控制程序失去连接');
+    return {ok:false, uncertain:true, error:'与控制程序失去连接'};
+  }
+}
+let flashT = null;
+function flash(t) { $('msg').textContent = t; clearTimeout(flashT); flashT = setTimeout(() => { if (S) $('msg').textContent = S.msg || ''; }, 3500); }
+
+// ---------- 坐标 ----------
+const PAD = 54;
+function geom() { const W = cv.width; return { W, size: W - PAD * 2 }; }
+function toPx(x, y) {
+  const { size } = geom();
+  const fx = flipX ? 1 - x / BED : x / BED;
+  const fy = flipY ? y / BED : 1 - y / BED;   // 默认 Y 向上,回零点(0,300)在左上
+  return [PAD + fx * size, PAD + fy * size];
+}
+function toMm(px, py) {
+  const { size } = geom();
+  let fx = (px - PAD) / size, fy = (py - PAD) / size;
+  let x = flipX ? (1 - fx) * BED : fx * BED;
+  let y = flipY ? fy * BED : (1 - fy) * BED;
+  return [x, y];
+}
+function evPos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+
+// ---------- 绘制 ----------
+function draw() {
+  const { W, size } = geom();
+  ctx.clearRect(0, 0, W, W);
+  const lim = S ? S.limits : [1, 299, 1, 299];
+  // 台面
+  ctx.fillStyle = '#171b22'; ctx.fillRect(PAD, PAD, size, size);
+  // 可动范围
+  const [ax, ay] = toPx(lim[0], lim[3]), [bx, by] = toPx(lim[1], lim[2]);
+  ctx.fillStyle = '#1b212b'; ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+  // 网格
+  ctx.font = '22px Consolas'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= BED; v += 10) {
+    const major = v % 50 === 0;
+    ctx.strokeStyle = major ? '#2e3744' : '#222933'; ctx.lineWidth = major ? 1.5 : 1;
+    let [px0, py0] = toPx(v, 0), [px1, py1] = toPx(v, BED);
+    ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
+    [px0, py0] = toPx(0, v); [px1, py1] = toPx(BED, v);
+    ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
+    if (major) {
+      ctx.fillStyle = '#6f7a8c';
+      const [tx, ty] = toPx(v, flipY ? BED : 0); ctx.fillText(v, tx, ty + (flipY ? -20 : 22));
+      const [lx, ly] = toPx(flipX ? BED : 0, v); ctx.fillText(v, lx + (flipX ? 28 : -26), ly);
+    }
+  }
+  ctx.strokeStyle = '#46566b'; ctx.lineWidth = 2; ctx.strokeRect(PAD, PAD, size, size);
+  // 回零点标记
+  const [hx, hy] = toPx(0, BED);
+  ctx.fillStyle = '#ffb020'; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8b95a5'; ctx.font = '18px "Microsoft YaHei"'; ctx.textAlign = flipX ? 'right' : 'left';
+  ctx.fillText('回零点', hx + (flipX ? -12 : 12), hy + (flipY ? 20 : -14));
+
+  if (!S) return;
+  // 鼠标悬停位置(细十字)
+  if (hover && S.homed) {
+    const [mx, my] = toPx(hover.x, hover.y);
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(mx - 14, my); ctx.lineTo(mx + 14, my); ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my + 14); ctx.stroke();
+  }
+  // 目标(虚线圈)
+  const tgt = goal ? [goal.x, goal.y] : null;
+  if (tgt) {
+    const [tx, ty] = toPx(tgt[0], tgt[1]);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = '#8fc4ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 20, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    const [cx, cy] = toPx(S.x, S.y);
+    ctx.strokeStyle = 'rgba(143,196,255,.4)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+  }
+  // 工具头(实际位置)
+  const [cx, cy] = toPx(S.x, S.y);
+  const col = S.state === 'Alarm' ? '#ff5a5f' : (S.homed ? '#3aa0ff' : '#8b95a5');
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - 34, cy); ctx.lineTo(cx + 34, cy); ctx.moveTo(cx, cy - 34); ctx.lineTo(cx, cy + 34); ctx.stroke();
+  ctx.fillStyle = col + '55'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill();
+  ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
+}
+
+// ---------- 状态 ----------
+async function poll() {
+  try {
+    const r = await fetch('/api/status', { headers: { 'X-Token': TOKEN }, cache: 'no-store' });
+    if (r.status === 403) { S = null; flash('页面已过期,请按 Ctrl+F5 刷新页面'); }
+    else S = await r.json();
+  } catch (e) { S = null; }
+  render();
+}
+function render() {
+  window.cameraPreview?.setMachineState(S);
+  if (!S) { $('state').textContent = '已断开'; $('state').className = 'badge Alarm'; draw(); return; }
+  $('state').textContent = S.homing ? 'Home' : S.state;
+  $('state').className = 'badge ' + (S.homing ? 'Home' : S.state);
+  $('px').textContent = S.x.toFixed(2); $('py').textContent = S.y.toFixed(2);
+  $('homedTag').textContent = S.homed ? '已回零' : '未回零';
+  $('homedTag').style.color = S.homed ? 'var(--ok)' : 'var(--warn)';
+  $('msg').textContent = S.msg || '';
+  if (goal && S.state === 'Idle' && !S.target && Math.hypot(S.x - goal.x, S.y - goal.y) < 0.3) goal = null;
+  if (S.state === 'Alarm' || S.homing) goal = null;
+  const b = $('banner');
+  if (!S.connected) { b.className = 'banner bad'; b.textContent = '串口已断开，请检查 USB 线和电源；程序会自动重连，恢复连接后请重新回零。'; }
+  else if (S.state === 'Alarm') {
+    b.className = 'banner bad';
+    b.textContent = '机器处于报警状态。请先检查机械干涉和限位，按控制器提示处理；清除故障后重新回零。' +
+      (S.msg ? ' 控制器提示：' + S.msg : '');
+  }
+  else if (S.pn) { b.className = 'banner bad'; b.textContent = '限位开关触发: ' + S.pn; }
+  else if (S.homing) { b.className = 'banner'; b.textContent = '正在回零,机头会移到限位位置,请保持台面周围无障碍。'; }
+  else if (!S.homed) { b.className = 'banner'; b.textContent = '机器还没回零,机头位置不可信。请先点"回零"。'; }
+  else b.className = 'banner hidden';
+  const ready = S.connected && S.homed && !S.homing && (S.state === 'Idle' || S.state === 'Run');
+  document.querySelectorAll('.pad button[data-d], #btnGo').forEach(x => x.disabled = !ready);
+  draw();
+}
+setInterval(poll, 100);
+
+// ---------- 点击移动 ----------
+function clampMm(x, y) {
+  const l = S ? S.limits : [1, 299, 1, 299];
+  return [Math.min(l[1], Math.max(l[0], x)), Math.min(l[3], Math.max(l[2], y))];
+}
+function inBed(x, y) { return x >= -3 && x <= BED + 3 && y >= -3 && y <= BED + 3; }
+cv.addEventListener('pointermove', e => {
+  const [x, y] = toMm(...evPos(e));
+  hover = inBed(x, y) ? { x, y } : null;
+  $('hoverInfo').textContent = hover ? `指针: X ${x.toFixed(1)}  Y ${y.toFixed(1)}` : '\u00a0';
+});
+cv.addEventListener('pointerleave', () => { hover = null; $('hoverInfo').textContent = '\u00a0'; });
+cv.addEventListener('click', async e => {
+  if (!S || !S.connected) return;
+  if (!S.homed || S.homing) { flash('请先回零'); return; }
+  const [x0, y0] = toMm(...evPos(e));
+  if (!inBed(x0, y0)) return;
+  const [x, y] = clampMm(x0, y0);
+  goal = { x, y };
+  const j = await api('/api/move', { x, y, f: feed });
+  if (!j.ok) goal = null;
+});
+
+// ---------- 微动 ----------
+const STEPS = [0.1, 0.5, 1, 5, 10];
+STEPS.forEach(s => {
+  const b = document.createElement('button'); b.textContent = s + ' mm';
+  b.onclick = () => { step = s; [...$('steps').children].forEach(c => c.classList.toggle('on', c === b)); };
+  if (s === step) b.classList.add('on');
+  $('steps').appendChild(b);
+});
+function nudgeDir(d) {
+  // 屏幕方向 -> 机器方向
+  let dx = 0, dy = 0;
+  if (d === 'left') dx = flipX ? step : -step;
+  if (d === 'right') dx = flipX ? -step : step;
+  if (d === 'up') dy = flipY ? -step : step;
+  if (d === 'down') dy = flipY ? step : -step;
+  api('/api/nudge', { dx, dy, f: Math.min(feed, 1500) });
+}
+document.querySelectorAll('.pad button[data-d]').forEach(b => b.onclick = () => nudgeDir(b.dataset.d));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { doStop(); return; }
+  if (e.target.closest('#cameraPanel') || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable) return;
+  const m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (m) { e.preventDefault(); nudgeDir(m); }
+});
+
+// ---------- 按钮 ----------
+function doStop() {
+  window.cameraPreview?.invalidatePending('点击移动已关闭；急停请求处理中，请以机器状态为准。');
+  goal = null;
+  api('/api/stop');
+}
+$('btnStop').onclick = doStop;
+$('btnHome').onclick = () => { if (confirm('回零时机头会移动到限位位置。台面周围没有障碍吗?')) api('/api/home'); };
+$('btnUnlock').onclick = () => api('/api/unlock');
+$('btnGo').onclick = () => api('/api/move', { x: parseFloat($('gx').value), y: parseFloat($('gy').value), f: feed });
+const fr = $('feed');
+function setFeedRange(f) { fr.min = f.min; fr.max = f.max; fr.step = 100; fr.value = feed = f.default; $('feedVal').textContent = feed + ' mm/min'; }
+fr.oninput = () => { feed = +fr.value; $('feedVal').textContent = feed + ' mm/min'; };
+$('flipX').onchange = e => { flipX = e.target.checked; localStorage.setItem('flipX', flipX ? 1 : 0); draw(); };
+$('flipY').onchange = e => { flipY = e.target.checked; localStorage.setItem('flipY', flipY ? 1 : 0); draw(); };
+
+window.cameraMotionBridge = {
+  async getCameraStatus(signal) {
+    const response = await fetch('/api/camera/status', {headers:{'X-Token':TOKEN}, cache:'no-store', signal});
+    if (response.status === 403) return {ready:false, reason:'页面已过期，请按 Ctrl+F5 刷新页面'};
+    const data = await response.json();
+    if (!response.ok) return {ready:false, reason:data.reason || data.error || '暂时无法读取标定状态'};
+    return data;
+  },
+  move(body, signal) { return api('/api/camera/move', body, {signal}); },
+  getFeed() { return feed; },
+  setGoal(xy) { goal = {x:xy[0], y:xy[1]}; draw(); }
+};
+
+fetch('/api/status', { headers: { 'X-Token': TOKEN } }).then(r => r.json()).then(s => setFeedRange(s.feed));
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "kind": "local_head_xy",
+  "accepted": false,
+  "rejection_reasons": [
+    "拟合最大误差 0.289 mm，超过本次 0.200 mm 标准",
+    "回程闭合最大误差 0.108 mm，超过本次 0.100 mm 标准"
+  ],
+  "resolution": [
+    1280,
+    720
+  ],
+  "camera": {
+    "name": "openaicam: openaicam",
+    "device": "/dev/video2"
+  },
+  "origin_xy_mm": [
+    99.0,
+    165.0
+  ],
+  "aim_px": [
+    640.0,
+    360.0
+  ],
+  "roi_px": [
+    350,
+    100,
+    705,
+    535
+  ],
+  "pixel_shift_per_machine_mm": [
+    [
+      1.2454936688497829,
+      -13.00031265382037
+    ],
+    [
+      -13.464874623932563,
+      -1.1360376354879853
+    ]
+  ],
+  "machine_delta_per_pixel": [
+    [
+      -0.00643784139017936,
+      0.07367181180761366
+    ],
+    [
+      0.07630445018689311,
+      0.007058120648514622
+    ]
+  ],
+  "validation": {
+    "max_prediction_mm": 0.13130074512300152,
+    "rms_prediction_mm": 0.06185173518931378,
+    "closure_max_mm": 0.1081265733683214,
+    "jitter_px": 0.6239095152560015,
+    "training_max_mm": 0.288626340432719
+  },
+  "motion_strategy": {
+    "type": "positive_xy_approach",
+    "preload_mm": [
+      0.5,
+      0.5
+    ],
+    "required": true
+  },
+  "saved_at": "2026-12-03T23:39:08+08:00",
+  "scope": "仅当前安装、焦距、工作高度及局部区域的实测候选；精细验收未通过，不能作为自动精定位已验证参数",
+  "intrinsics_calibrated": false,
+  "distortion_calibrated": false,
+  "probe_offset_calibrated": false,
+  "source_session": "/home/auto_probe/flying_probe_vision/head_xy_session_20261203_233320_550111",
+  "source_manifest": "/home/auto_probe/flying_probe_vision/head_xy_session_20261203_233320_550111/manifest.json",
+  "features_tracked": 54,
+  "thresholds": {
+    "validation_mm": 0.2,
+    "closure_mm": 0.1,
+    "minimum_persistent_features": 15,
+    "lk_fb_px": 0.8,
+    "maximum_step_px": 24.0
+  },
+  "first_trial": {
+    "max_prediction_mm": 0.3054702218544284,
+    "closure_max_mm": 0.33044713299628325
+  }
+}

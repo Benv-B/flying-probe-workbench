@@ -1,0 +1,1440 @@
+{
+  "mode": "plan-only; no network or hardware access",
+  "origin_xy": [
+    99.0,
+    165.0
+  ],
+  "max_step_mm": 0.5,
+  "feed_mm_min": 300,
+  "points": [
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "baseline",
+      "phase": "training",
+      "pose_id": "main00"
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02"
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04"
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06"
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08"
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10"
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12"
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14"
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16"
+    }
+  ],
+  "positive_approach": true,
+  "max_radius_mm": 2.6,
+  "moves": [
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main00",
+      "phase": "training",
+      "role": "baseline",
+      "capture": false
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main00",
+      "phase": "training",
+      "role": "baseline",
+      "capture": false
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main00",
+      "phase": "training",
+      "role": "baseline",
+      "capture": false
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main00",
+      "phase": "training",
+      "role": "baseline",
+      "capture": false
+    },
+    {
+      "xy": [
+        99.375,
+        164.875
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.75,
+        164.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.125,
+        164.625
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main01",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.58333333333333,
+        164.91666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.16666666666667,
+        164.83333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.75,
+        164.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.33333333333333,
+        164.66666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.91666666666667,
+        164.58333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main02",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.58333333333333,
+        164.91666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.16666666666667,
+        164.83333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.75,
+        164.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.33333333333333,
+        164.66666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        96.91666666666667,
+        164.58333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        96.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        96.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main03",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.375,
+        164.875
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.75,
+        164.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.125,
+        164.625
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main04",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.875,
+        165.375
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        165.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.625,
+        166.125
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        166.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        166.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main05",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.91666666666667,
+        166.58333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.83333333333333,
+        166.16666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        165.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.66666666666667,
+        165.33333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.58333333333333,
+        164.91666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main06",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.91666666666667,
+        164.58333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.83333333333333,
+        164.16666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        163.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.66666666666667,
+        163.33333333333334
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.58333333333333,
+        162.91666666666666
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        162.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        162.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main07",
+      "phase": "training",
+      "role": "train",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.875,
+        163.375
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        163.75
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.625,
+        164.125
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main08",
+      "phase": "training",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.25,
+        165.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main09",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.5,
+        165.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main09",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.75,
+        165.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main09",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main09",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.7,
+        165.7
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.4,
+        165.4
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.1,
+        165.1
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.8,
+        164.8
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main10",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.625,
+        165.125
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.25,
+        165.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.875,
+        165.375
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.5,
+        165.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.75,
+        165.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main11",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.125,
+        165.625
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.25,
+        165.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.375,
+        164.875
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main12",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.7,
+        164.7
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.4,
+        164.4
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.1,
+        164.1
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.8,
+        163.8
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.5,
+        163.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        97.75,
+        163.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main13",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.25,
+        164.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main14",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main14",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main14",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main14",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.125,
+        164.625
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.25,
+        164.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.375,
+        163.875
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.5,
+        163.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.75,
+        163.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main15",
+      "phase": "validation",
+      "role": "validation",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.625,
+        164.125
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.25,
+        164.25
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.875,
+        164.375
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.5,
+        164.5
+      ],
+      "stage": "preapproach",
+      "endpoint": false,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        98.75,
+        164.75
+      ],
+      "stage": "approach",
+      "endpoint": false,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "stage": "approach",
+      "endpoint": true,
+      "pose_id": "main16",
+      "phase": "validation",
+      "role": "return",
+      "capture": true
+    }
+  ]
+}

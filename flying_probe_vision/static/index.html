@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// This page needs its camera and motion APIs; a local file cannot provide them.
+if (window.location.protocol === 'file:') window.location.replace('http://10.10.103.50:5000/head');
+</script>
+<title>飞针测试机视觉调试台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/embedded-settings.css">
+<script src="/static/embedded-settings.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- 顶部状态栏 -->
+  <header class="topbar">
+    <h1>近焦相机 · 详细设置</h1>
+    <a class="toplink" href="/" target="_top">← 统一工作台</a>
+    <a class="toplink" href="/global">全局相机 →</a>
+    <a class="toplink" href="#centerCard">局部 XY 标定</a>
+    <div class="stats">
+      <span class="stat"><b>分辨率</b><i id="st_res">--</i></span>
+      <span class="stat"><b>相机 FPS</b><i id="st_fpscam">--</i></span>
+      <span class="stat"><b>图传 FPS</b><i id="st_fpsview">--</i></span>
+      <span class="stat"><b>相机</b><i id="st_cam">--</i></span>
+      <span class="badge" id="st_conn">连接中…</span>
+    </div>
+  </header>
+  <div id="errBar" class="errbar" hidden></div>
+
+  <div class="main">
+    <!-- 视频区:img 为 MJPEG 流,canvas 与其完全重叠,只画测距点和连线 -->
+    <main class="stage">
+      <div class="centerToolbar">
+        <div class="btns" role="group" aria-label="画面点击模式">
+          <button type="button" id="modeMeasure" aria-pressed="true">测距</button>
+          <button type="button" id="modeCalibrate" class="ghost" aria-pressed="false">标定选点 · 不移动</button>
+          <button type="button" id="modeCenter" class="ghost" aria-pressed="false">点击焊点居中 · 试运行</button>
+          <button type="button" id="centerCapture" class="ghost" disabled>重新拍图</button>
+          <button type="button" id="centerStop" class="danger">停止 (Esc)</button>
+        </div>
+        <p id="centerModeHint" class="note">测距模式：点击画面设置 P1、P2，不会移动机头。</p>
+        <p id="centerActionMessage" class="note" role="status" aria-live="polite"></p>
+      </div>
+      <div class="videoWrap" id="videoWrap">
+        <img id="video" src="/stream.mjpg" alt="实时视频" draggable="false">
+        <img id="centerReference" alt="标定或居中的冻结参考图" draggable="false" hidden>
+        <canvas id="overlay" width="1280" height="720"></canvas>
+      </div>
+    </main>
+
+    <!-- 控制面板 -->
+    <aside class="panel">
+
+      <details class="card centerCard" id="centerCard" open>
+        <summary>局部标定 → 焊点居中（试运行）</summary>
+        <ol class="calSteps" aria-label="标定与居中流程">
+          <li id="calStepSelect"><b>1 选标记</b></li>
+          <li id="calStepPrepare"><b>2 自动标定</b></li>
+          <li id="calStepCenter"><b>3 焊点居中</b></li>
+        </ol>
+        <p class="note">先回零并移到 PCB 附近；标记须与焊盘同高。</p>
+        <div class="btns"><button type="button" id="centerSelection" disabled>① 拍图选标记 · 不移动</button></div>
+        <p id="centerTarget" class="note">尚未选定标记。</p>
+        <label class="chk"><input type="checkbox" id="centerClearance"> 相机和 PCB 已固定，以准备起点为中心 50 mm 内无碰撞</label>
+        <div class="btns"><button type="button" id="centerPrepare" disabled>② 自动标定并检查 · 会移动</button></div>
+        <p class="calStatus"><span id="centerStatus" class="badge" role="status">读取中…</span></p>
+        <p id="centerMessage" class="note">正在连接点击居中服务。</p>
+        <p id="centerAcceptance" class="note warn">尚未完成本次局部检查；完整精度与针尖落点仍待实机验收。</p>
+        <dl class="kv">
+          <dt>当前机械 XY</dt><dd id="centerXY">--</dd>
+          <dt>距十字中心</dt><dd id="centerError">--</dd>
+          <dt>运动进度</dt><dd id="centerProgress">--</dd>
+          <dt>独立 / 回程误差</dt><dd id="centerValidation">--</dd>
+          <dt>拟合 / 重复性</dt><dd id="centerRepeatability">--</dd>
+          <dt>X / Y 双向差异</dt><dd id="centerBacklash">--</dd>
+          <dt>单向靠近距离</dt><dd id="centerApproach">--</dd>
+          <dt>画面停稳检查</dt><dd id="centerSettling">--</dd>
+        </dl>
+        <p class="note"><a id="centerReport" hidden download>下载本次测量报告</a></p>
+        <details class="calHelp">
+          <summary>选点要求与说明</summary>
+          <p class="note">参考 OpenPnP 的流程：锁定同一平面的标记，确认画面停稳，测量 XY 换算与双向差异，再复拍居中。</p>
+          <p class="note">拍图后，在冻结图上点一个清晰平面标记；此步不移动。局部检查通过后，切到“点击焊点居中”，点冻结图中的目标。</p>
+          <p class="note">标记须与焊盘同高：选清晰、独特的平面 Mark 或印刷图案；棋盘可选包含白边的角点区域，重复格纹可能无法唯一匹配。框内不要混入芯片顶面、安装孔或反光胶带。程序跟踪所点位置，不会自动吸附圆心。<a href="/static/local_calibration_target.html" target="_blank" rel="noopener">打印平面标记 ↗</a></p>
+          <div class="row">
+            <label for="centerRadius">标记周围取景半径（像素）</label>
+            <select id="centerRadius"><option value="16">16 px · 小标记</option><option value="24">24 px</option><option value="32" selected>32 px · 默认</option><option value="48">48 px</option><option value="64">64 px · 大标记</option></select>
+          </div>
+          <p class="note">标定会在起点约 4 mm 范围内反复小步往返；请等待结果。更换安装位置、高度、调焦或重启服务后，重新拍图选标记并标定。</p>
+          <p class="note">双向差异是在本次速度与靠近距离下测得的到位差，不等同于已确定的机械背隙。</p>
+          <p class="note warn">仅让相机中心对准所选位置，不代表针尖到位；不会下降 Z。针尖偏移尚未标定。</p>
+          <p class="note">这是当前工作高度下的局部标定，不是镜头畸变标定；下方“像素→机械 XY（只读）”保留的是此前测量记录。</p>
+          <p class="note">每步最多 0.5 mm，单次点选预计位移最多 20 mm。目标丢失或验证失败会停止。点击停止按钮或按 Esc 会急停，之后需在运动页面重新回零。</p>
+        </details>
+      </details>
+
+      <!-- 1. 叠加层 -->
+      <details class="card" open>
+        <summary>叠加层(由后端画进视频流)</summary>
+        <label class="chk"><input type="checkbox" id="ov_crosshair"> 十字准星 + 靶心</label>
+        <label class="chk"><input type="checkbox" id="ov_grid"> 参考网格</label>
+        <label class="chk"><input type="checkbox" id="ov_info"> FPS 与分辨率文字</label>
+        <div class="row">
+          <label for="ov_grid_step">网格间距 (px)</label>
+          <div class="slider"><input type="range" id="ov_grid_step"><output id="ov_grid_step_val">--</output></div>
+        </div>
+      </details>
+
+      <!-- 2. 图传与分辨率 -->
+      <details class="card" open>
+        <summary>图传与分辨率</summary>
+        <div class="row">
+          <label for="modeSelect">相机模式</label>
+          <div class="inline">
+            <select id="modeSelect" disabled><option>--</option></select>
+            <span id="modeBusy" class="note warn" hidden>切换中…</span>
+          </div>
+        </div>
+        <div class="row">
+          <label for="stream_max_fps">图传帧率上限</label>
+          <select id="stream_max_fps">
+            <option value="10">10 fps</option>
+            <option value="15">15 fps</option>
+            <option value="30">30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="stream_quality">JPEG 质量</label>
+          <div class="slider"><input type="range" id="stream_quality"><output id="stream_quality_val">--</output></div>
+        </div>
+        <p class="note">JPEG 质量仅在叠加层/视觉开启、需要重新编码时生效。</p>
+      </details>
+
+      <!-- 3. 相机参数 -->
+      <details class="card" open>
+        <summary>相机参数</summary>
+        <div id="ctlMsg" class="note err" hidden></div>
+
+        <div id="grp_exposure" class="group">
+          <label class="chk"><input type="checkbox" id="ctl_exp_manual"> 手动曝光(关闭自动曝光并锁定)</label>
+          <div class="row">
+            <label for="ctl_exposure">曝光(对数刻度)</label>
+            <div class="slider"><input type="range" id="ctl_exposure"><output id="ctl_exposure_val">--</output></div>
+          </div>
+        </div>
+
+        <div id="grp_gain" class="group">
+          <div class="row">
+            <label for="ctl_gain">增益</label>
+            <div class="slider"><input type="range" id="ctl_gain"><output id="ctl_gain_val">--</output></div>
+          </div>
+        </div>
+
+        <div id="grp_focus" class="group" hidden>
+          <label class="chk"><input type="checkbox" id="ctl_focus_manual"> 手动对焦(关闭自动对焦)</label>
+          <div class="row">
+            <label for="ctl_focus">对焦</label>
+            <div class="slider"><input type="range" id="ctl_focus"><output id="ctl_focus_val">--</output></div>
+          </div>
+        </div>
+        <p id="focusNone" class="note muted">此相机不支持对焦控制(定焦)</p>
+      </details>
+
+      <!-- 4. 测距与标定 -->
+      <details class="card" open>
+        <summary>测距与 mm/pixel 标定</summary>
+        <p class="note">在画面上依次点击两点设置 P1、P2;第三次点击重新开始。可拖动端点微调,Esc 清除。</p>
+        <dl class="kv">
+          <dt>P1</dt><dd id="m_p1">--</dd>
+          <dt>P2</dt><dd id="m_p2">--</dd>
+          <dt>dx (px)</dt><dd id="m_dx">--</dd>
+          <dt>dy (px)</dt><dd id="m_dy">--</dd>
+          <dt>像素距离</dt><dd id="m_dist">--</dd>
+          <dt>夹角</dt><dd id="m_angle">--</dd>
+        </dl>
+        <div class="row">
+          <label for="realMm">两点真实物理距离 (mm)</label>
+          <input type="number" id="realMm" value="2.54" min="0" step="any">
+        </div>
+        <dl class="kv">
+          <dt>mm/pixel</dt><dd id="m_mmpp" class="big">--</dd>
+        </dl>
+        <div id="m_calmm_row" class="note ok" hidden>按当前标定: 距离 = <b id="m_calmm">--</b> mm</div>
+        <div class="btns">
+          <button type="button" id="btnSaveCal" disabled>保存到 calibration.json</button>
+          <button type="button" id="btnClear" class="ghost">清除</button>
+        </div>
+        <div id="calMsg" class="note" hidden></div>
+
+        <h3>当前已保存的标定</h3>
+        <p id="cal_none" class="note muted">尚未保存标定。</p>
+        <dl class="kv" id="cal_info" hidden>
+          <dt>mm/pixel</dt><dd id="cal_mmpp">--</dd>
+          <dt>标定分辨率</dt><dd id="cal_res">--</dd>
+          <dt>保存时间</dt><dd id="cal_time">--</dd>
+        </dl>
+        <div id="cal_warn" class="note warnbox" hidden>标定分辨率与当前分辨率不同,mm 换算已停用,请重新标定</div>
+      </details>
+
+      <details class="card" id="headXYCard" open>
+        <summary>像素→机械 XY（只读）</summary>
+        <p><span id="headXYStatus" class="badge" role="status" aria-live="polite">读取中…</span></p>
+        <p id="headXYReason" class="note">正在读取已保存的局部标定结果。</p>
+        <p id="headXYStrategy" class="note warnbox" hidden></p>
+        <dl class="kv" id="headXYInfo" hidden>
+          <dt>预测最大误差</dt><dd id="headXYPrediction">--</dd>
+          <dt>闭合最大误差</dt><dd id="headXYClosure">--</dd>
+          <dt>观测抖动</dt><dd id="headXYJitter">--</dd>
+          <dt>标定分辨率</dt><dd id="headXYResolution">--</dd>
+          <dt>保存时间</dt><dd id="headXYTime">--</dd>
+        </dl>
+        <details id="headXYMatrices" hidden>
+          <summary>查看换算矩阵与局部区域</summary>
+          <p class="note">M：像素偏移→机械增量（mm/px）</p>
+          <pre id="headXYMatrixM" style="max-width:100%;overflow-x:auto;font-size:11px;line-height:1.6"></pre>
+          <p class="note">J：机械增量→图像位移（px/mm）</p>
+          <pre id="headXYMatrixJ" style="max-width:100%;overflow-x:auto;font-size:11px;line-height:1.6"></pre>
+          <p id="headXYGeometry" class="note" style="overflow-wrap:anywhere"></p>
+        </details>
+        <p class="note">仅适用于标定时的固定高度、安装位置和局部区域；改变高度、移动安装或调焦后需重新标定。</p>
+        <p class="note warn">镜头畸变尚未标定；不含针尖偏移。</p>
+        <p class="note">此处只显示结果；下方视觉读数仍是原有图像轴毫米值。</p>
+      </details>
+
+      <!-- 5. 视觉闭环调试 -->
+      <details class="card" open>
+        <summary>视觉闭环调试</summary>
+        <label class="chk"><input type="checkbox" id="v_enabled"> 启用视觉识别</label>
+        <div class="row">
+          <label for="v_mode">识别模式</label>
+          <select id="v_mode">
+            <option value="contour">contour(阈值二值化 + 轮廓质心)</option>
+            <option value="hough">hough(霍夫圆)</option>
+          </select>
+        </div>
+
+        <label class="chk" data-mode="contour"><input type="checkbox" id="v_auto_threshold"> 自动阈值 Otsu</label>
+        <div class="row" data-mode="contour">
+          <label for="v_threshold">二值化阈值</label>
+          <div class="slider"><input type="range" id="v_threshold"><output id="v_threshold_val">--</output></div>
+        </div>
+        <label class="chk" data-mode="contour"><input type="checkbox" id="v_invert"> 反相:暗焊盘/亮背景</label>
+
+        <div class="row">
+          <label for="v_min_area">最小面积 (px²)</label>
+          <div class="slider"><input type="range" id="v_min_area"><output id="v_min_area_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="v_max_area">最大面积 (px²)</label>
+          <div class="slider"><input type="range" id="v_max_area"><output id="v_max_area_val">--</output></div>
+        </div>
+        <div class="row" data-mode="contour">
+          <label for="v_min_circularity">最小圆度</label>
+          <div class="slider"><input type="range" id="v_min_circularity"><output id="v_min_circularity_val">--</output></div>
+        </div>
+        <div class="row" data-mode="hough">
+          <label for="v_hough_param2">霍夫累加阈值 param2</label>
+          <div class="slider"><input type="range" id="v_hough_param2"><output id="v_hough_param2_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="v_search_radius">搜索半径 (px)</label>
+          <div class="slider"><input type="range" id="v_search_radius"><output id="v_search_radius_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="v_lock_px">锁定阈值 (px)</label>
+          <div class="slider"><input type="range" id="v_lock_px"><output id="v_lock_px_val">--</output></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="v_show_mask"> 显示二值图预览,用于调阈值</label>
+
+        <h3>实时读数</h3>
+        <div class="rhead">
+          <span id="r_found" class="muted">--</span>
+          <span id="lockedBadge" class="locked" hidden>LOCKED</span>
+        </div>
+        <table class="rtab">
+          <thead><tr><th></th><th>px</th><th>mm</th></tr></thead>
+          <tbody>
+            <tr><th>dx</th><td id="r_dx">--</td><td id="r_dx_mm">--</td></tr>
+            <tr><th>dy</th><td id="r_dy">--</td><td id="r_dy_mm">--</td></tr>
+            <tr><th>|d|</th><td id="r_dist">--</td><td id="r_dist_mm">--</td></tr>
+          </tbody>
+        </table>
+        <dl class="kv">
+          <dt>焊盘中心 cx</dt><dd id="r_cx">--</dd>
+          <dt>焊盘中心 cy</dt><dd id="r_cy">--</dd>
+          <dt>面积 (px²)</dt><dd id="r_area">--</dd>
+          <dt>圆度</dt><dd id="r_circ">--</dd>
+        </dl>
+        <div id="r_hint" class="note warn" hidden>毫米值为 "--":需要先在「测距与 mm/pixel 标定」中完成并保存标定。</div>
+        <p class="note">偏移 = 焊盘中心 − 准星中心;图像坐标 +x 向右、+y 向下;视频中箭头从焊盘指向准星,即把 PCB 沿箭头方向挪动即可对准。</p>
+      </details>
+
+      <!-- 6. 快照 -->
+      <details class="card" open>
+        <summary>快照</summary>
+        <div class="btns">
+          <button type="button" id="btnSnap">保存快照(原始图像,无叠加)</button>
+        </div>
+        <div id="snapMsg" class="note" hidden></div>
+      </details>
+
+    </aside>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

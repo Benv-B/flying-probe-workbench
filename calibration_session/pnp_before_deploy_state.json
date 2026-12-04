@@ -1,0 +1,86 @@
+{
+  "camera": {
+    "kind": "usb",
+    "name": "openaicam: openaicam",
+    "device": "/dev/video0",
+    "backend": "opencv-v4l2",
+    "width": 1280,
+    "height": 720,
+    "fps_target": 60,
+    "fps_cam": 59.9,
+    "running": true,
+    "capture_generation": 1,
+    "stable_device": "/dev/v4l/by-id/usb-openaicam_openaicam_5423534724-video-index0",
+    "error": null,
+    "modes": [
+      {
+        "width": 1280,
+        "height": 720,
+        "fps": [
+          120,
+          60
+        ]
+      },
+      {
+        "width": 800,
+        "height": 600,
+        "fps": [
+          120,
+          60
+        ]
+      },
+      {
+        "width": 640,
+        "height": 480,
+        "fps": [
+          120,
+          60
+        ]
+      }
+    ],
+    "fps_view": 54.5
+  },
+  "overlay": {
+    "crosshair": true,
+    "grid": false,
+    "grid_step": 80,
+    "info": true
+  },
+  "vision": {
+    "enabled": false,
+    "mode": "contour",
+    "auto_threshold": false,
+    "threshold": 128,
+    "invert": false,
+    "min_area": 300,
+    "max_area": 20000,
+    "min_circularity": 0.6,
+    "hough_param2": 30,
+    "search_radius": 250,
+    "lock_px": 2.0,
+    "show_mask": false,
+    "result": {
+      "found": false,
+      "cx": null,
+      "cy": null,
+      "dx": null,
+      "dy": null,
+      "dist_px": null,
+      "dx_mm": null,
+      "dy_mm": null,
+      "dist_mm": null,
+      "area": null,
+      "circularity": null,
+      "locked": false
+    }
+  },
+  "calibration": {
+    "mm_per_pixel": null,
+    "applies": false,
+    "saved": null
+  },
+  "stream": {
+    "max_fps": 60,
+    "quality": 80
+  }
+}

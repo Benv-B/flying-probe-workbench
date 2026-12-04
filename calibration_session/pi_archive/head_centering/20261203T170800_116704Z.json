@@ -1,0 +1,32 @@
+{
+  "revision": 7,
+  "phase": "error",
+  "busy": false,
+  "prepared": false,
+  "message": "运动控制未连接或未回零，请先在运动页面完成回零",
+  "reference_id": null,
+  "reference_url": null,
+  "width": null,
+  "height": null,
+  "aim_px": null,
+  "origin_xy": null,
+  "current_xy": null,
+  "target_px": null,
+  "error_px": null,
+  "history": [
+    {
+      "kind": "error",
+      "message": "运动控制未连接或未回零，请先在运动页面完成回零",
+      "time": "2026-12-03T17:08:00.116563+00:00"
+    }
+  ],
+  "validation": null,
+  "limits": {
+    "session_radius_mm": 50.0,
+    "click_distance_mm": 20.0,
+    "step_mm": 0.5,
+    "center_tolerance_px": 2.0
+  },
+  "fine_calibration_accepted": false,
+  "probe_offset_applied": false
+}

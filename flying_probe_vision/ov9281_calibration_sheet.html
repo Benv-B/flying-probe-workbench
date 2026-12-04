@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OV9281 近距离相机标定图 · A4 实际尺寸</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: #e9edf1; color: #111; font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .toolbar { max-width: 210mm; margin: 18px auto; padding: 0 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+    .toolbar button { border: 0; border-radius: 6px; padding: 10px 18px; background: #175fc9; color: #fff; font: inherit; cursor: pointer; }
+    .toolbar p { margin: 0; }
+    .sheet { width: 210mm; height: 297mm; margin: 0 auto 24px; padding: 14mm; background: #fff; box-shadow: 0 2px 18px #0002; overflow: hidden; }
+    h1 { margin: 0 0 2.5mm; font-size: 5.5mm; line-height: 1.4; }
+    h2 { margin: 0 0 3mm; font-size: 3.8mm; line-height: 1.5; }
+    p { margin: 0; }
+    .subtitle { font-size: 3.2mm; line-height: 1.7; color: #333; }
+    .print-note { margin-top: 5mm; padding: 3mm 4mm; border: .3mm solid #222; font-size: 3.1mm; line-height: 1.7; }
+    .boards { margin-top: 8mm; }
+    .board-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+    figure { margin: 0; }
+    .board-title { text-align: center; font-size: 3.6mm; font-weight: 700; }
+    .board-area { height: 44mm; display: flex; align-items: center; justify-content: center; }
+    .board-area svg { flex: 0 0 auto; display: block; shape-rendering: crispEdges; }
+    figcaption { font-size: 2.9mm; line-height: 1.65; text-align: center; }
+    .board-caption { margin-top: 2mm; }
+    .parameters { margin-top: 5mm; font-size: 3.1mm; line-height: 1.8; text-align: center; }
+    .checks { margin-top: 11mm; padding-top: 5mm; border-top: .25mm solid #bbb; display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 12mm; }
+    .checks h2 { text-align: center; }
+    .check-area { height: 25mm; display: flex; justify-content: center; align-items: center; }
+    .check-area svg { display: block; flex: 0 0 auto; }
+    .instructions { margin-top: 9mm; padding-top: 5mm; border-top: .25mm solid #bbb; }
+    ol { margin: 0; padding-left: 5mm; font-size: 3.1mm; line-height: 1.85; }
+    li { padding-left: 1mm; margin-bottom: 2mm; }
+    .footnote { margin-top: 5mm; font-size: 2.8mm; line-height: 1.7; color: #444; }
+    @page { size: A4 portrait; margin: 0; }
+    @media print {
+      html, body { width: 210mm; background: #fff; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .toolbar { display: none !important; }
+      .sheet { margin: 0; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button id="printButton" type="button" onclick="window.print()">打印 A4 标定图</button>
+    <p>选择实际大小 / 100%，关闭页眉页脚，不要“适合页面”。</p>
+  </div>
+  <main class="sheet" id="calibrationSheet">
+    <h1>OV9281 近距离相机标定图</h1>
+    <p class="subtitle">按实际视野选择一种规格 · 每份棋盘为 8 列 × 6 行方格，7 列 × 5 行内角点</p>
+    <div class="print-note">
+      <strong>打印：</strong>A4 纵向，实际大小 / 100%；关闭页眉页脚，关闭缩放。<br>
+      打印后先测下方 50 mm 校验线；尺寸不对时，调整打印设置后重打。
+    </div>
+
+    <section class="boards" aria-labelledby="boardsTitle">
+      <h2 id="boardsTitle">① 棋盘图：选择能完整、清晰入镜的一份</h2>
+      <div class="board-grid">
+        <figure>
+          <p class="board-title">每格 2 mm</p>
+          <div class="board-area">
+            <svg id="checkerboard2" xmlns="http://www.w3.org/2000/svg" width="20mm" height="16mm" viewBox="0 0 20 16" role="img" aria-label="每格2毫米，8列6行棋盘；四周2毫米白边">
+              <rect width="20" height="16" fill="#fff"/>
+              <g id="board-grid-2" fill="#000">
+                <rect x="2" y="2" width="2" height="2"/>
+                <rect x="6" y="2" width="2" height="2"/>
+                <rect x="10" y="2" width="2" height="2"/>
+                <rect x="14" y="2" width="2" height="2"/>
+                <rect x="4" y="4" width="2" height="2"/>
+                <rect x="8" y="4" width="2" height="2"/>
+                <rect x="12" y="4" width="2" height="2"/>
+                <rect x="16" y="4" width="2" height="2"/>
+                <rect x="2" y="6" width="2" height="2"/>
+                <rect x="6" y="6" width="2" height="2"/>
+                <rect x="10" y="6" width="2" height="2"/>
+                <rect x="14" y="6" width="2" height="2"/>
+                <rect x="4" y="8" width="2" height="2"/>
+                <rect x="8" y="8" width="2" height="2"/>
+                <rect x="12" y="8" width="2" height="2"/>
+                <rect x="16" y="8" width="2" height="2"/>
+                <rect x="2" y="10" width="2" height="2"/>
+                <rect x="6" y="10" width="2" height="2"/>
+                <rect x="10" y="10" width="2" height="2"/>
+                <rect x="14" y="10" width="2" height="2"/>
+                <rect x="4" y="12" width="2" height="2"/>
+                <rect x="8" y="12" width="2" height="2"/>
+                <rect x="12" y="12" width="2" height="2"/>
+                <rect x="16" y="12" width="2" height="2"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="board-caption">黑白区域 16 × 12 mm<br>含白边 20 × 16 mm</figcaption>
+        </figure>
+        <figure>
+          <p class="board-title">每格 3 mm</p>
+          <div class="board-area">
+            <svg id="checkerboard3" xmlns="http://www.w3.org/2000/svg" width="30mm" height="24mm" viewBox="0 0 30 24" role="img" aria-label="每格3毫米，8列6行棋盘；四周3毫米白边">
+              <rect width="30" height="24" fill="#fff"/>
+              <g id="board-grid-3" fill="#000">
+                <rect x="3" y="3" width="3" height="3"/>
+                <rect x="9" y="3" width="3" height="3"/>
+                <rect x="15" y="3" width="3" height="3"/>
+                <rect x="21" y="3" width="3" height="3"/>
+                <rect x="6" y="6" width="3" height="3"/>
+                <rect x="12" y="6" width="3" height="3"/>
+                <rect x="18" y="6" width="3" height="3"/>
+                <rect x="24" y="6" width="3" height="3"/>
+                <rect x="3" y="9" width="3" height="3"/>
+                <rect x="9" y="9" width="3" height="3"/>
+                <rect x="15" y="9" width="3" height="3"/>
+                <rect x="21" y="9" width="3" height="3"/>
+                <rect x="6" y="12" width="3" height="3"/>
+                <rect x="12" y="12" width="3" height="3"/>
+                <rect x="18" y="12" width="3" height="3"/>
+                <rect x="24" y="12" width="3" height="3"/>
+                <rect x="3" y="15" width="3" height="3"/>
+                <rect x="9" y="15" width="3" height="3"/>
+                <rect x="15" y="15" width="3" height="3"/>
+                <rect x="21" y="15" width="3" height="3"/>
+                <rect x="6" y="18" width="3" height="3"/>
+                <rect x="12" y="18" width="3" height="3"/>
+                <rect x="18" y="18" width="3" height="3"/>
+                <rect x="24" y="18" width="3" height="3"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="board-caption">黑白区域 24 × 18 mm<br>含白边 30 × 24 mm</figcaption>
+        </figure>
+        <figure>
+          <p class="board-title">每格 4 mm</p>
+          <div class="board-area">
+            <svg id="checkerboard4" xmlns="http://www.w3.org/2000/svg" width="40mm" height="32mm" viewBox="0 0 40 32" role="img" aria-label="每格4毫米，8列6行棋盘；四周4毫米白边">
+              <rect width="40" height="32" fill="#fff"/>
+              <g id="board-grid-4" fill="#000">
+                <rect x="4" y="4" width="4" height="4"/>
+                <rect x="12" y="4" width="4" height="4"/>
+                <rect x="20" y="4" width="4" height="4"/>
+                <rect x="28" y="4" width="4" height="4"/>
+                <rect x="8" y="8" width="4" height="4"/>
+                <rect x="16" y="8" width="4" height="4"/>
+                <rect x="24" y="8" width="4" height="4"/>
+                <rect x="32" y="8" width="4" height="4"/>
+                <rect x="4" y="12" width="4" height="4"/>
+                <rect x="12" y="12" width="4" height="4"/>
+                <rect x="20" y="12" width="4" height="4"/>
+                <rect x="28" y="12" width="4" height="4"/>
+                <rect x="8" y="16" width="4" height="4"/>
+                <rect x="16" y="16" width="4" height="4"/>
+                <rect x="24" y="16" width="4" height="4"/>
+                <rect x="32" y="16" width="4" height="4"/>
+                <rect x="4" y="20" width="4" height="4"/>
+                <rect x="12" y="20" width="4" height="4"/>
+                <rect x="20" y="20" width="4" height="4"/>
+                <rect x="28" y="20" width="4" height="4"/>
+                <rect x="8" y="24" width="4" height="4"/>
+                <rect x="16" y="24" width="4" height="4"/>
+                <rect x="24" y="24" width="4" height="4"/>
+                <rect x="32" y="24" width="4" height="4"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="board-caption">黑白区域 32 × 24 mm<br>含白边 40 × 32 mm</figcaption>
+        </figure>
+      </div>
+      <p class="parameters"><strong>程序参数：</strong>内角点列数 7、行数 5；格长填写所选的 2 / 3 / 4 mm。<br>每份图的四周均留有至少一格宽白边；裁剪、粘贴时保留白边。</p>
+    </section>
+
+    <section class="checks" aria-label="尺寸校验与独立对准靶">
+      <figure>
+        <h2>② 打印尺寸校验：50 mm</h2>
+        <div class="check-area">
+          <svg id="calibrationScale" xmlns="http://www.w3.org/2000/svg" width="70mm" height="18mm" viewBox="0 0 70 18" role="img" aria-label="两端刻线中心相距50毫米的校验线">
+            <g fill="none" stroke="#000" stroke-width="0.25" stroke-linecap="butt">
+              <line id="scale50mm" x1="10" y1="5" x2="60" y2="5"/>
+              <path d="M10 2 V8 M20 3.5 V6.5 M30 3.5 V6.5 M40 3.5 V6.5 M50 3.5 V6.5 M60 2 V8"/>
+            </g>
+            <g fill="#111" font-family="Arial,sans-serif" font-size="3" text-anchor="middle">
+              <text x="10" y="13">0</text><text x="20" y="13">10</text><text x="30" y="13">20</text>
+              <text x="40" y="13">30</text><text x="50" y="13">40</text><text x="60" y="13">50</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>用尺量两端刻线的中心间距，应为 50 mm。</figcaption>
+      </figure>
+      <figure>
+        <h2>③ 独立十字靶：10 mm</h2>
+        <div class="check-area">
+          <svg id="alignmentTarget" xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20" role="img" aria-label="横线和竖线各长10毫米的独立十字靶">
+            <rect width="20" height="20" fill="#fff"/>
+            <g stroke="#000" stroke-width="0.2" stroke-linecap="butt">
+              <line id="crossHorizontal10mm" x1="5" y1="10" x2="15" y2="10"/>
+              <line id="crossVertical10mm" x1="10" y1="5" x2="10" y2="15"/>
+            </g>
+          </svg>
+        </div>
+        <figcaption>横、竖线各长 10 mm，交点为对准点。<br>用于人工对准、观察移动尺度；不属于棋盘。</figcaption>
+      </figure>
+    </section>
+
+    <section class="instructions" aria-labelledby="instructionsTitle">
+      <h2 id="instructionsTitle">使用要点</h2>
+      <ol>
+        <li><strong>贴平：</strong>一次只剪下一份棋盘，贴在平整硬板上，保留完整白边，避免褶皱、翘起和反光胶带覆盖图案。</li>
+        <li><strong>放对高度：</strong>让打印棋盘表面与实际 PCB 上表面同高，再固定相机与镜头设置。</li>
+        <li><strong>先看清，再选规格：</strong>当前约 5 cm 工作距离不保证能对焦。调整焦点、镜头或距离，使整份棋盘及白边清晰入镜。</li>
+        <li><strong>记住格长：</strong>同一组标定使用同一种格长，参数与实物一致；十字靶单独使用，不贴进棋盘或白边内。</li>
+      </ol>
+      <p class="footnote">纸质打印图用于先跑通流程；实际精度需另做独立点检验。页面为矢量图，物理尺寸以 100% 打印并通过 50 mm 校验为准。</p>
+    </section>
+  </main>
+</body>
+</html>

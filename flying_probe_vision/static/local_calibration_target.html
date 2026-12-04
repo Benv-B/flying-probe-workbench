@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OV9281 局部标定平面标记</title>
+<style>
+@page { size:A4; margin:18mm; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:174mm; padding:8mm 0; color:#111; background:white; font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif; }
+h1 { font-size:24px; margin:0 0 4mm; } h2 { font-size:17px; margin:8mm 0 3mm; }
+p { margin:3mm 0; } .note { border:1px solid #555; padding:4mm; }
+.targets { display:flex; align-items:start; justify-content:space-around; gap:8mm; margin:9mm 0; }
+.target { text-align:center; flex:1; } .target svg { display:block; margin:6mm auto; }
+.caption { font-size:12px; } button,a { font:inherit; margin-right:10px; }
+@media print { .screen { display:none; } body { padding:0; } }
+</style>
+<div class="screen"><button onclick="window.print()">打印此页</button><a href="/">返回相机页面</a></div>
+<h1>OV9281 局部标定：平面标记</h1>
+<p>用于“拍图选标记 → 自动标定 → 点击焊点居中”。参考 OpenPnP 的固定平面标记思路；本页不是完整镜头畸变标定板。</p>
+<div class="note"><b>只剪下一枚使用。</b>贴在平整硬板上，垫到 PCB 焊盘所在高度并固定。使用普通哑光纸；胶带贴白边，不能盖住图案。相机高度、焦距和照明保持不变。</div>
+<div class="targets">
+<div class="target"><b>小：白圆直径 2 mm</b>
+<svg xmlns="http://www.w3.org/2000/svg" width="14mm" height="14mm" viewBox="0 0 14 14" aria-label="2毫米白圆标记"><rect width="14" height="14" fill="white"/><rect x="2" y="2" width="10" height="10" fill="black"/><circle cx="7" cy="7" r="1" fill="white"/><path d="M3 3h2v.6H3z M3 4h.6v1H3z" fill="white"/></svg>
+<span class="caption">黑底 10 × 10 mm</span></div>
+<div class="target"><b>中：白圆直径 3 mm</b>
+<svg xmlns="http://www.w3.org/2000/svg" width="18mm" height="18mm" viewBox="0 0 18 18" aria-label="3毫米白圆标记"><rect width="18" height="18" fill="white"/><rect x="2" y="2" width="14" height="14" fill="black"/><circle cx="9" cy="9" r="1.5" fill="white"/><path d="M3 3h3v.8H3z M3 4.5h.8V6H3z" fill="white"/></svg>
+<span class="caption">黑底 14 × 14 mm</span></div>
+<div class="target"><b>大：白圆直径 4 mm</b>
+<svg xmlns="http://www.w3.org/2000/svg" width="22mm" height="22mm" viewBox="0 0 22 22" aria-label="4毫米白圆标记"><rect width="22" height="22" fill="white"/><rect x="2" y="2" width="18" height="18" fill="black"/><circle cx="11" cy="11" r="2" fill="white"/><path d="M3 3h4v1H3z M3 5h1v2H3z" fill="white"/></svg>
+<span class="caption">黑底 18 × 18 mm</span></div>
+</div>
+<h2>怎么选点</h2>
+<ol>
+<li>让标记完整进入 OV9281 画面中部，确认边缘清晰，没有亮斑。</li>
+<li>页面点击“① 拍图选标记”，在冻结画面的白圆中心点一下。程序跟踪你所点的位置，不会自动吸附圆心。</li>
+<li>调节“取景半径”，使蓝框包含完整白圆和周围黑底，框内全部处于同一平面。圆太大超出框时，换小一号或增大半径。</li>
+<li>看到“标记已锁定”后，确认运动净空，点击“② 自动标定并检查”。选点本身不会移动。</li>
+</ol>
+<p>若提示重复纹理，画面中只保留一枚标记；若匹配不足，先改善对焦、照明和固定。棋盘仍可使用，但窗口需包含独特边界；完全重复的内部格纹可能被拒绝。</p>
+<h2>打印尺寸校验（50 mm）</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="14mm" viewBox="0 0 60 14" aria-label="50毫米校验线">
+<path d="M5 5h50 M5 2v6 M15 3v4 M25 3v4 M35 3v4 M45 3v4 M55 2v6" fill="none" stroke="black" stroke-width=".2"/>
+<g font-size="2.5" text-anchor="middle"><text x="5" y="12">0</text><text x="15" y="12">10</text><text x="25" y="12">20</text><text x="35" y="12">30</text><text x="45" y="12">40</text><text x="55" y="12">50 mm</text></g></svg>
+<p class="caption">建议 A4、实际大小 / 100%、关闭页眉页脚。当前局部 XY 标定的尺度来自机器移动量，不依赖印刷尺寸；这条线用于检查打印缩放，不代替机构精度验证。</p>
+</html>

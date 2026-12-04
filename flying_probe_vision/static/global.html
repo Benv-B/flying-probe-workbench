@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>飞针测试机 - 全局相机</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/global.css">
+<link rel="stylesheet" href="/static/embedded-settings.css">
+<script src="/static/embedded-settings.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- 顶部状态栏 -->
+  <header class="topbar">
+    <h1>全局相机</h1>
+    <a class="toplink" href="/" target="_top">← 统一工作台</a>
+    <a class="toplink" href="/head">近焦相机设置</a>
+    <a class="toplink" href="/calibrate">连续采点标定</a>
+    <div class="stats">
+      <span class="stat"><b>分辨率</b><i id="st_res">--</i></span>
+      <span class="stat"><b>相机 FPS</b><i id="st_fpscam">--</i></span>
+      <span class="stat"><b>图传 FPS</b><i id="st_fpsview">--</i></span>
+      <span class="stat"><b>相机</b><i id="st_cam">--</i></span>
+      <span class="badge" id="st_conn">连接中…</span>
+    </div>
+  </header>
+  <div id="errBar" class="errbar" hidden></div>
+
+  <div class="main">
+    <!-- 视频区:img 为 MJPEG 流,canvas 与其完全重叠,只画标定点 -->
+    <main class="stage">
+      <div class="actionbar" id="actionBar" role="radiogroup" aria-label="点击动作">
+        <span class="albl">点击动作</span>
+        <label class="radio on" data-act="none"><input type="radio" name="clickAction" id="act_none" value="none" checked> 无</label>
+        <label class="radio" data-act="add"><input type="radio" name="clickAction" id="act_add" value="add"> 添加标定点</label>
+        <label class="radio" data-act="pick"><input type="radio" name="clickAction" id="act_pick" value="pick"> 吸取颜色</label>
+        <span class="ahint" id="actHint"></span>
+      </div>
+      <div class="videoWrap" id="videoWrap">
+        <img id="video" src="/stream_global.mjpg" alt="全局相机实时视频" draggable="false">
+        <canvas id="overlay" width="1280" height="720"></canvas>
+      </div>
+    </main>
+
+    <!-- 控制面板 -->
+    <aside class="panel">
+
+      <!-- 1. PCB 定位 -->
+      <details class="card" open>
+        <summary>PCB 定位</summary>
+        <div class="btns">
+          <button type="button" id="btnLocate" class="big">拍照并定位 PCB</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="loc_live"> 实时定位(约 5 Hz)</label>
+
+        <div class="row">
+          <label for="loc_mode">分割方法</label>
+          <select id="loc_mode">
+            <option value="background">背景差分(推荐)</option>
+            <option value="color">颜色分割</option>
+            <option value="threshold">灰度阈值</option>
+          </select>
+        </div>
+
+        <!-- 背景差分 -->
+        <div class="sub" data-method="background">
+          <div class="btns">
+            <button type="button" id="btnBackground">采集空平台背景</button>
+            <button type="button" id="btnBgClear" class="ghost">清除背景</button>
+          </div>
+          <p class="note">先把平台上的板子拿走,再点击;背景只对当前分辨率有效。</p>
+          <p class="note">采集背景前,先在「相机参数」里锁定手动曝光(关闭自动曝光),否则放上板子后曝光变化会造成整幅画面被判为差异。</p>
+          <div id="bgStatus" class="note muted">--</div>
+          <div id="bgWarn" class="note warnbox" hidden>背景分辨率与当前不同,请重新采集</div>
+          <div class="row">
+            <label for="loc_diff_threshold">差分阈值 diff_threshold</label>
+            <div class="slider"><input type="range" id="loc_diff_threshold"><output id="loc_diff_threshold_val">--</output></div>
+          </div>
+        </div>
+
+        <!-- 颜色分割 -->
+        <div class="sub" data-method="color">
+          <p class="note">选择上方「点击动作」为「吸取颜色」,然后点击板子上的绿油墨区域,后端会自动设置下面的 HSV 范围。H 的下限大于上限表示色相跨零点环绕(例如红色)。</p>
+          <div id="hsvWrap" class="note ok" hidden>当前 H 下限 &gt; 上限:色相区间跨零点环绕</div>
+          <h3>HSV 下限</h3>
+          <div class="row">
+            <label for="loc_hsv_lo_0">H 下限 (0–179)</label>
+            <div class="slider"><input type="range" id="loc_hsv_lo_0"><output id="loc_hsv_lo_0_val">--</output></div>
+          </div>
+          <div class="row">
+            <label for="loc_hsv_lo_1">S 下限 (0–255)</label>
+            <div class="slider"><input type="range" id="loc_hsv_lo_1"><output id="loc_hsv_lo_1_val">--</output></div>
+          </div>
+          <div class="row">
+            <label for="loc_hsv_lo_2">V 下限 (0–255)</label>
+            <div class="slider"><input type="range" id="loc_hsv_lo_2"><output id="loc_hsv_lo_2_val">--</output></div>
+          </div>
+          <h3>HSV 上限</h3>
+          <div class="row">
+            <label for="loc_hsv_hi_0">H 上限 (0–179)</label>
+            <div class="slider"><input type="range" id="loc_hsv_hi_0"><output id="loc_hsv_hi_0_val">--</output></div>
+          </div>
+          <div class="row">
+            <label for="loc_hsv_hi_1">S 上限 (0–255)</label>
+            <div class="slider"><input type="range" id="loc_hsv_hi_1"><output id="loc_hsv_hi_1_val">--</output></div>
+          </div>
+          <div class="row">
+            <label for="loc_hsv_hi_2">V 上限 (0–255)</label>
+            <div class="slider"><input type="range" id="loc_hsv_hi_2"><output id="loc_hsv_hi_2_val">--</output></div>
+          </div>
+        </div>
+
+        <!-- 灰度阈值 -->
+        <div class="sub" data-method="threshold">
+          <label class="chk"><input type="checkbox" id="loc_auto_threshold"> 自动阈值 Otsu</label>
+          <div class="row">
+            <label for="loc_threshold">二值化阈值</label>
+            <div class="slider"><input type="range" id="loc_threshold"><output id="loc_threshold_val">--</output></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="loc_invert"> 反相:板子比背景暗</label>
+        </div>
+
+        <!-- 通用 -->
+        <h3>通用参数</h3>
+        <div class="row">
+          <label for="loc_blur">模糊核 blur(仅奇数)</label>
+          <div class="slider"><input type="range" id="loc_blur"><output id="loc_blur_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="loc_min_area">面积下限 min_area_pct(对数刻度)</label>
+          <div class="slider"><input type="range" id="loc_min_area"><output id="loc_min_area_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="loc_max_area">面积上限 max_area_pct(对数刻度)</label>
+          <div class="slider"><input type="range" id="loc_max_area"><output id="loc_max_area_val">--</output></div>
+        </div>
+        <div class="row">
+          <label for="loc_long_axis">板子长边大致沿</label>
+          <select id="loc_long_axis">
+            <option value="x">机床 X 方向</option>
+            <option value="y">机床 Y 方向</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" id="loc_flip_180"> 板子放反了:旋转 180°,基准点取对侧</label>
+
+        <!-- 结果读数 -->
+        <h3>定位结果</h3>
+        <div class="rhead">
+          <span id="res_status" class="muted">--</span>
+          <span id="res_age" class="muted"></span>
+        </div>
+        <div id="res_msg" class="note warn" hidden></div>
+        <div id="res_box" hidden>
+          <dl class="kv">
+            <dt>中心 (px)</dt><dd id="res_center_px">--</dd>
+            <dt>尺寸 (px)</dt><dd id="res_size_px">--</dd>
+            <dt>图像内角度</dt><dd id="res_angle_img">--</dd>
+            <dt>面积占比</dt><dd id="res_area">--</dd>
+            <dt>填充率 fill_ratio</dt><dd id="res_fill">--</dd>
+          </dl>
+          <div id="res_fill_warn" class="note warn" hidden>轮廓偏离矩形,检查分割/板子形状</div>
+          <div id="res_ambig" class="note warn" hidden>长宽接近,角度只能确定到 ±90°</div>
+          <dl class="kv">
+            <dt>中心 X (mm)</dt><dd id="res_cx_mm">--</dd>
+            <dt>中心 Y (mm)</dt><dd id="res_cy_mm">--</dd>
+            <dt>尺寸 (mm)</dt><dd id="res_size_mm">--</dd>
+            <dt>旋转角 (°)<small>机床系,逆时针为正;相对期望轴 <span id="res_axis_ref"></span></small></dt><dd id="res_angle_mm" class="big">--</dd>
+            <dt>长边方向 u (°)<small>机床系,逆时针为正</small></dt><dd id="res_u_axis">--</dd>
+          </dl>
+          <div id="res_nocal" class="note warn" hidden>尚未标定平台,无法换算 mm</div>
+        </div>
+        <p class="note"><a href="/api/global/mask.png" target="_blank" rel="noopener">查看分割结果</a>:调阈值/颜色时用它看哪些区域被当成板子(白色 = 板子)。</p>
+      </details>
+
+      <!-- 2. 基准点与机床坐标 -->
+      <details class="card" open>
+        <summary>基准点与机床坐标</summary>
+        <h3>板子设置</h3>
+        <div class="row">
+          <label for="board_width">标称长度 (mm,沿长边)</label>
+          <input type="number" id="board_width" min="0" step="any" placeholder="留空 = 用测得尺寸">
+        </div>
+        <div class="row">
+          <label for="board_height">标称宽度 (mm,沿短边)</label>
+          <input type="number" id="board_height" min="0" step="any" placeholder="留空 = 用测得尺寸">
+        </div>
+        <p class="note">留空则用测得尺寸,标称值更准。</p>
+        <div class="row">
+          <label for="board_origin">PCB 坐标原点 origin</label>
+          <select id="board_origin">
+            <option value="center">板中心</option>
+            <option value="corner">板角(长边 −u、短边 −v 的那个角)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="board_head_x">打印头相机偏移 head_offset_mm (X, Y)</label>
+          <div class="pair">
+            <input type="number" id="board_head_x" step="any" placeholder="X">
+            <input type="number" id="board_head_y" step="any" placeholder="Y">
+          </div>
+        </div>
+        <p class="note">打印头相机中心相对喷嘴/运动参考点的偏移,默认 0。</p>
+
+        <h3>基准点(PCB 坐标系,单位 mm)</h3>
+        <p class="note">u 轴沿长边,v 轴 = u 逆时针转 90°,原点按上面的 origin。</p>
+        <table class="ptab" id="fidTable">
+          <colgroup><col><col style="width:68px"><col style="width:68px"><col style="width:26px"></colgroup>
+          <thead><tr><th>名称</th><th>x</th><th>y</th><th></th></tr></thead>
+          <tbody id="fidBody"></tbody>
+        </table>
+        <p id="fidEmpty" class="note muted">还没有基准点,点「添加基准点」。</p>
+        <div class="btns">
+          <button type="button" id="btnFidAdd" class="ghost">添加基准点</button>
+          <button type="button" id="btnFidSave">保存基准点</button>
+        </div>
+        <div id="fidDirty" class="note warn" hidden>有尚未保存的修改</div>
+        <div id="fidMsg" class="note" hidden></div>
+
+        <h3>目标列表(取自最近一次定位)</h3>
+        <p id="tgtEmpty" class="note muted">--</p>
+        <div id="tgtList"></div>
+        <p class="note">本页只计算坐标,不会发送给机器。</p>
+      </details>
+
+      <!-- 3. 平台标定 -->
+      <details class="card" open>
+        <summary>平台标定(像素 → 机床 mm)</summary>
+        <p class="note">在平台上放 ≥4 个已知机床坐标的点(例如四角贴靶标、或用打印头移到已知位置放标记),点击「添加标定点」模式后依次点击它们,并填入对应机床坐标 X、Y(mm)。点应尽量分散在整个工作区。</p>
+        <table class="ptab" id="calTable">
+          <colgroup><col style="width:24px"><col><col style="width:58px"><col style="width:58px"><col style="width:26px"></colgroup>
+          <thead><tr><th>#</th><th>像素 (x, y)</th><th>机床 X</th><th>机床 Y</th><th></th></tr></thead>
+          <tbody id="calBody"></tbody>
+        </table>
+        <p id="calEmpty" class="note muted">还没有标定点。把「点击动作」切到「添加标定点」后点击画面。</p>
+        <div id="cal_stale" class="note warnbox" hidden>分辨率变了,标定需要重新做:旧点的像素坐标已失效,请点「清空标定点」后重新添加。</div>
+        <label class="chk"><input type="checkbox" id="cal_fit"> 同时拟合镜头畸变 k1(需 ≥6 个点,广角镜头建议勾选)</label>
+        <div id="calHint" class="note" hidden></div>
+        <div class="btns">
+          <button type="button" id="btnCalibrate" disabled>计算并保存标定</button>
+          <button type="button" id="btnCalPtsClear" class="ghost">清空标定点</button>
+          <button type="button" id="btnCalClear" class="ghost">清除标定</button>
+        </div>
+        <div id="calMsg" class="note" hidden></div>
+
+        <h3>当前已保存的标定</h3>
+        <p id="cal_none" class="note muted">尚未标定。</p>
+        <dl class="kv" id="cal_info" hidden>
+          <dt>RMS 误差</dt><dd id="cal_rms">--</dd>
+          <dt>最大误差</dt><dd id="cal_max">--</dd>
+          <dt>标定点数</dt><dd id="cal_n">--</dd>
+          <dt>畸变 k1</dt><dd id="cal_k1">--</dd>
+          <dt>mm/pixel(约)</dt><dd id="cal_mmpp">--</dd>
+          <dt>标定分辨率</dt><dd id="cal_res">--</dd>
+          <dt>保存时间</dt><dd id="cal_time">--</dd>
+        </dl>
+        <div id="cal_few" class="note" hidden>仅 4 个点,误差无法评估,建议 ≥6 个点</div>
+        <div id="cal_errwarn" class="note warnbox" hidden>误差偏大:检查点的坐标是否填错,或勾选畸变拟合并增加点数</div>
+        <div id="cal_warn" class="note warnbox" hidden>标定分辨率与当前不同,请重新标定</div>
+      </details>
+
+      <!-- 4. 相机参数 -->
+      <details class="card" open>
+        <summary>相机参数</summary>
+        <div id="ctlMsg" class="note err" hidden></div>
+
+        <div id="grp_exposure" class="group">
+          <label class="chk"><input type="checkbox" id="ctl_exp_manual"> 手动曝光(关闭自动曝光并锁定)</label>
+          <div class="row">
+            <label for="ctl_exposure">曝光(对数刻度)</label>
+            <div class="slider"><input type="range" id="ctl_exposure"><output id="ctl_exposure_val">--</output></div>
+          </div>
+        </div>
+
+        <div id="grp_gain" class="group">
+          <div class="row">
+            <label for="ctl_gain">增益</label>
+            <div class="slider"><input type="range" id="ctl_gain"><output id="ctl_gain_val">--</output></div>
+          </div>
+        </div>
+
+        <div id="grp_focus" class="group" hidden>
+          <label class="chk"><input type="checkbox" id="ctl_focus_manual"> 手动对焦(关闭自动对焦)</label>
+          <div class="row">
+            <label for="ctl_focus">对焦</label>
+            <div class="slider"><input type="range" id="ctl_focus"><output id="ctl_focus_val">--</output></div>
+          </div>
+          <p class="note">本相机支持自动对焦。俯拍高度固定后,建议勾选「手动对焦」并调到板面最清晰处,避免自动对焦在定位时来回拉焦。</p>
+        </div>
+        <p id="focusNone" class="note muted">此相机不支持对焦控制(定焦)</p>
+      </details>
+
+      <!-- 5. 图传与分辨率 -->
+      <details class="card" open>
+        <summary>图传与分辨率</summary>
+        <div class="row">
+          <label for="modeSelect">相机模式</label>
+          <div class="inline">
+            <select id="modeSelect" disabled><option>--</option></select>
+            <span id="modeBusy" class="note warn" hidden>切换中…</span>
+          </div>
+        </div>
+        <p class="note">4:3 的模式通常是整个传感器视野,16:9 模式可能是裁切,标定只对所用的分辨率有效。</p>
+        <div class="row">
+          <label for="stream_max_fps">图传帧率上限</label>
+          <select id="stream_max_fps">
+            <option value="5">5 fps</option>
+            <option value="10">10 fps</option>
+            <option value="15">15 fps</option>
+            <option value="30">30 fps</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="stream_quality">JPEG 质量</label>
+          <div class="slider"><input type="range" id="stream_quality"><output id="stream_quality_val">--</output></div>
+        </div>
+        <h3>叠加层(由后端画进视频流)</h3>
+        <label class="chk"><input type="checkbox" id="ov_grid"> 参考网格</label>
+        <label class="chk"><input type="checkbox" id="ov_info"> FPS 与分辨率文字</label>
+        <div class="row">
+          <label for="ov_grid_step">网格间距 (px)</label>
+          <div class="slider"><input type="range" id="ov_grid_step"><output id="ov_grid_step_val">--</output></div>
+        </div>
+      </details>
+
+      <!-- 6. 快照 -->
+      <details class="card" open>
+        <summary>快照</summary>
+        <div class="btns">
+          <button type="button" id="btnSnap">保存快照(原始图像,无叠加)</button>
+        </div>
+        <div id="snapMsg" class="note" hidden></div>
+      </details>
+
+    </aside>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/static/global.js"></script>
+</body>
+</html>

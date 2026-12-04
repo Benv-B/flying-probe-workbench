@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "state": "collecting",
+  "reference_resolution": [
+    1920,
+    1080
+  ],
+  "dictionary": "DICT_4X4_50",
+  "pixel_reference": "probe_targets_pointer.json",
+  "final_unobstructed_snapshot_required": true,
+  "coordinate_frame": "MPos",
+  "reported_units_verified": false,
+  "pointer_reference": "fixed temporary pointer tip",
+  "samples": [
+    {
+      "marker_id": 1,
+      "target_corner_index": 0,
+      "target_description": "upper-left outer black corner in reference frame",
+      "px_reference": [
+        912.314,
+        697.782
+      ],
+      "machine_xy": [
+        60.77,
+        246.22
+      ],
+      "alignment_confirmed_by_user": true,
+      "captured_after_confirmation": true,
+      "recorded_at_utc": "2026-12-03T11:23:34.9136304Z",
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 60.77,
+        "y": 246.22,
+        "pn": "",
+        "homed": true,
+        "homing": false,
+        "msg": "回零完成",
+        "target": null,
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "feed": {
+          "min": 300,
+          "default": 3000,
+          "max": 6000
+        }
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 60.77,
+        "y": 246.22,
+        "pn": "",
+        "homed": true,
+        "homing": false,
+        "msg": "回零完成",
+        "target": null,
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "feed": {
+          "min": 300,
+          "default": 3000,
+          "max": 6000
+        }
+      },
+      "snapshot": {
+        "ok": true,
+        "filename": "global_20261203_192334_1920x1080.png",
+        "path": "snapshots/global_20261203_192334_1920x1080.png",
+        "url": "/snapshots/global_20261203_192334_1920x1080.png",
+        "bytes": 1492241
+      },
+      "pixel_status": "recheck_all_points_in_final_unobstructed_frame"
+    }
+  ]
+}

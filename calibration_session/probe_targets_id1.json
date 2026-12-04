@@ -1,0 +1,174 @@
+{
+  "source": "global_20261203_192202_1920x1080.png",
+  "sha256": "3eb86d99616b7664c242e4a329c7846ec5534a94ae057d8fa5ed2698c34754df",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "dictionary": "DICT_4X4_50",
+  "calibrated": false,
+  "points": [
+    {
+      "id": 0,
+      "corners_px": [
+        [
+          1362.434,
+          276.665
+        ],
+        [
+          1362.905,
+          219.534
+        ],
+        [
+          1419.349,
+          219.363
+        ],
+        [
+          1419.078,
+          276.626
+        ]
+      ],
+      "center_px": [
+        1390.909,
+        247.997
+      ],
+      "target_corner_index": 1,
+      "target_px": [
+        1362.905,
+        219.534
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 4,
+      "corners_px": [
+        [
+          1132.514,
+          223.045
+        ],
+        [
+          1189.59,
+          220.72
+        ],
+        [
+          1191.186,
+          276.472
+        ],
+        [
+          1134.34,
+          279.237
+        ]
+      ],
+      "center_px": [
+        1162.023,
+        249.916
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        1132.514,
+        223.045
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 5,
+      "corners_px": [
+        [
+          1196.68,
+          731.439
+        ],
+        [
+          1139.712,
+          732.973
+        ],
+        [
+          1138.012,
+          676.43
+        ],
+        [
+          1194.592,
+          674.354
+        ]
+      ],
+      "center_px": [
+        1167.108,
+        703.711
+      ],
+      "target_corner_index": 2,
+      "target_px": [
+        1138.012,
+        676.43
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 6,
+      "corners_px": [
+        [
+          1430.366,
+          439.654
+        ],
+        [
+          1433.508,
+          496.955
+        ],
+        [
+          1375.794,
+          498.992
+        ],
+        [
+          1373.805,
+          441.594
+        ]
+      ],
+      "center_px": [
+        1403.37,
+        469.008
+      ],
+      "target_corner_index": 3,
+      "target_px": [
+        1373.805,
+        441.594
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 7,
+      "corners_px": [
+        [
+          1388.892,
+          694.278
+        ],
+        [
+          1447.041,
+          691.796
+        ],
+        [
+          1449.137,
+          749.027
+        ],
+        [
+          1391.555,
+          750.761
+        ]
+      ],
+      "center_px": [
+        1418.977,
+        721.619
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        1388.892,
+        694.278
+      ],
+      "machine_xy": null
+    }
+  ],
+  "missing_expected_ids": [
+    1,
+    2,
+    3
+  ],
+  "rejected_candidate_count": 17,
+  "note": "Pixels only. Each orange target needs a measured, stationary machine XY; no coordinates are inferred from placement."
+}

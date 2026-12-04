@@ -1,0 +1,263 @@
+{
+  "source": "global_20261203_191348_1920x1080.png",
+  "sha256": "af1f21551cca7af3c6de3dc3095e2fad044cbe318fbccb585ce8a2eec953e5aa",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "dictionary": "DICT_4X4_50",
+  "calibrated": false,
+  "points": [
+    {
+      "id": 0,
+      "corners_px": [
+        [
+          1363.017,
+          283.261
+        ],
+        [
+          1363.809,
+          225.719
+        ],
+        [
+          1420.688,
+          226.874
+        ],
+        [
+          1419.644,
+          284.007
+        ]
+      ],
+      "center_px": [
+        1391.889,
+        255.032
+      ],
+      "target_corner_index": 1,
+      "target_px": [
+        1363.809,
+        225.719
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 1,
+      "corners_px": [
+        [
+          905.908,
+          700.083
+        ],
+        [
+          961.514,
+          699.61
+        ],
+        [
+          962.4,
+          757.057
+        ],
+        [
+          905.601,
+          757.478
+        ]
+      ],
+      "center_px": [
+        933.839,
+        728.253
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        905.908,
+        700.083
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 2,
+      "corners_px": [
+        [
+          897.818,
+          462.779
+        ],
+        [
+          954.24,
+          462.59
+        ],
+        [
+          954.32,
+          518.646
+        ],
+        [
+          898.0,
+          519.0
+        ]
+      ],
+      "center_px": [
+        926.136,
+        490.779
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        897.818,
+        462.779
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 3,
+      "corners_px": [
+        [
+          897.201,
+          236.739
+        ],
+        [
+          953.213,
+          236.261
+        ],
+        [
+          953.303,
+          292.875
+        ],
+        [
+          896.947,
+          293.111
+        ]
+      ],
+      "center_px": [
+        925.105,
+        264.66
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        897.201,
+        236.739
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 4,
+      "corners_px": [
+        [
+          1132.84,
+          226.466
+        ],
+        [
+          1190.006,
+          224.769
+        ],
+        [
+          1191.248,
+          280.522
+        ],
+        [
+          1134.142,
+          282.504
+        ]
+      ],
+      "center_px": [
+        1162.133,
+        253.576
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        1132.84,
+        226.466
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 5,
+      "corners_px": [
+        [
+          1191.166,
+          737.305
+        ],
+        [
+          1133.639,
+          738.442
+        ],
+        [
+          1132.459,
+          681.095
+        ],
+        [
+          1189.459,
+          679.855
+        ]
+      ],
+      "center_px": [
+        1161.649,
+        709.044
+      ],
+      "target_corner_index": 2,
+      "target_px": [
+        1132.459,
+        681.095
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 6,
+      "corners_px": [
+        [
+          1428.768,
+          447.862
+        ],
+        [
+          1431.144,
+          504.836
+        ],
+        [
+          1373.232,
+          506.368
+        ],
+        [
+          1371.859,
+          448.934
+        ]
+      ],
+      "center_px": [
+        1401.352,
+        476.744
+      ],
+      "target_corner_index": 3,
+      "target_px": [
+        1371.859,
+        448.934
+      ],
+      "machine_xy": null
+    },
+    {
+      "id": 7,
+      "corners_px": [
+        [
+          1383.971,
+          702.464
+        ],
+        [
+          1442.053,
+          700.882
+        ],
+        [
+          1443.542,
+          758.344
+        ],
+        [
+          1386.137,
+          760.121
+        ]
+      ],
+      "center_px": [
+        1413.985,
+        730.618
+      ],
+      "target_corner_index": 0,
+      "target_px": [
+        1383.971,
+        702.464
+      ],
+      "machine_xy": null
+    }
+  ],
+  "missing_expected_ids": [],
+  "rejected_candidate_count": 13,
+  "note": "Pixels only. Each orange target needs a measured, stationary machine XY; no coordinates are inferred from placement."
+}

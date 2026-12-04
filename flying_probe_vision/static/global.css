@@ -1,0 +1,74 @@
+/* 全局相机页面:在 style.css 基础上的差异样式 */
+
+/* ---- 顶部 ---- */
+.toplink { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.toplink:hover { text-decoration: underline; }
+
+/* ---- 视频区:顶部多一条「点击动作」栏,stage 改为纵向 ---- */
+.stage { flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; }
+.actionbar {
+  align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 5px 10px; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px;
+}
+.actionbar .albl { color: var(--muted); }
+.actionbar .ahint { color: var(--muted); font-size: 12px; flex: 1 1 200px; min-width: 0; }
+.radio {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg3); user-select: none;
+}
+.radio input { margin: 0; }
+.radio.on { border-color: var(--accent); color: #fff; background: #1d3f66; }
+
+/* 比 style.css 多出一行动作栏,高度预留更多;窄屏恢复 100% 宽 */
+.videoWrap {
+  flex: none;
+  width: min(100%, calc((100vh - var(--top-h) - 78px) * var(--ar, 1.7778)));
+}
+.videoWrap canvas { cursor: default; }
+.videoWrap.act-add canvas, .videoWrap.act-pick canvas { cursor: crosshair; }
+@media (max-width: 900px) {
+  .videoWrap { width: 100%; }
+  .stage { align-items: stretch; }
+}
+
+/* ---- 面板 ---- */
+button.big { width: 100%; padding: 10px 12px; font-size: 15px; font-weight: 600; }
+button.sm { padding: 2px 8px; font-size: 12px; }
+.sub { border-left: 2px solid var(--line); padding-left: 8px; margin: 8px 0; }
+.pair { display: flex; gap: 6px; }
+.pair input { flex: 1; min-width: 0; }
+input[type=text] {
+  width: 100%; padding: 4px 6px; color: var(--fg);
+  background: var(--bg3); border: 1px solid var(--line); border-radius: 4px; font: inherit;
+}
+.kv dt small { display: block; font-size: 11px; color: var(--muted); }
+.note.warnbox { margin: 6px 0; }
+.rhead span { font-weight: 600; }
+.rhead #res_age { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* ---- 表格(基准点 / 标定点) ---- */
+.ptab { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.ptab th { padding: 2px 4px; color: var(--muted); font-weight: 400; text-align: left; font-size: 12px; }
+.ptab td { padding: 2px 3px; vertical-align: middle; }
+.ptab input { padding: 2px 4px; }
+.ptab td.idx { text-align: center; color: var(--muted); }
+.ptab td.px { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptab td.stale { color: var(--warn); text-decoration: line-through; }
+.ptab tr.sel { background: #1d3f66; }
+.ptab tr.sel td.idx { color: #fff; font-weight: 700; }
+.ptab button.del { padding: 0; width: 22px; height: 22px; line-height: 1; }
+
+/* ---- 目标列表 ---- */
+.tgt { margin: 6px 0; padding: 6px 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: 4px; }
+.tgt .thead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tgt .tn { font-size: 13px; }
+.tgt .tpx { font-size: 12px; font-variant-numeric: tabular-nums; }
+.tgt .tl { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.tgt .tl .k { color: var(--muted); }
+.tgt .tg { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.tgt code {
+  flex: 1; min-width: 0; padding: 3px 6px; word-break: break-all; border-radius: 3px;
+  background: var(--bg3); color: var(--ok);
+  font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 12px;
+}
+.tgt code.none { color: var(--muted); }

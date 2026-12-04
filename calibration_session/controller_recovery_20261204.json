@@ -1,0 +1,87 @@
+{
+  "observed_at_utc": "2026-12-04T03:19:50.811884+00:00",
+  "purpose": "Post-deployment controller initialization check; no homing or movement requested",
+  "status": {
+    "action_epoch": 0,
+    "connected": true,
+    "state": "Idle",
+    "x": 0.0,
+    "y": 0.0,
+    "pn": "",
+    "homed": false,
+    "homing": false,
+    "msg": "已连接 /dev/ttyUSB0",
+    "target": null,
+    "limits": [
+      1.0,
+      299.0,
+      1.0,
+      299.0
+    ],
+    "feed": {
+      "min": 300,
+      "default": 3000,
+      "max": 6000
+    },
+    "report_inches": false,
+    "initializing": false,
+    "command_synced": true
+  },
+  "recent_serial": [
+    {
+      "at": 1796354327.455,
+      "direction": "rx",
+      "line": "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|APP:149|USB:1|LS:0>"
+    },
+    {
+      "at": 1796354328.005,
+      "direction": "tx",
+      "line": "M5"
+    },
+    {
+      "at": 1796354328.056,
+      "direction": "rx",
+      "line": "ok"
+    },
+    {
+      "at": 1796354328.056,
+      "direction": "tx",
+      "line": "G90"
+    },
+    {
+      "at": 1796354328.106,
+      "direction": "rx",
+      "line": "ok"
+    },
+    {
+      "at": 1796354328.106,
+      "direction": "tx",
+      "line": "G21"
+    },
+    {
+      "at": 1796354328.156,
+      "direction": "rx",
+      "line": "ok"
+    },
+    {
+      "at": 1796354328.157,
+      "direction": "tx",
+      "line": "$$"
+    },
+    {
+      "at": 1796354328.193,
+      "direction": "rx",
+      "line": "$13=0"
+    },
+    {
+      "at": 1796354328.265,
+      "direction": "rx",
+      "line": "ok"
+    }
+  ],
+  "verification": {
+    "controller_responding": true,
+    "millimetre_reporting_confirmed": true,
+    "requires_user_homing": true
+  }
+}

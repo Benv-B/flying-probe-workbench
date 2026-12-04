@@ -1,0 +1,66 @@
+{
+  "marker_id": 1,
+  "status": "pending_physical_alignment_confirmation",
+  "target": "outer_black_corner_visually_upper_left",
+  "reported_coordinate_frame": "MPos",
+  "reported_units_verified": false,
+  "captured_at_utc": "2026-12-03T11:22:02.8355269Z",
+  "motion_stable": true,
+  "motion_before": {
+    "connected": true,
+    "state": "Idle",
+    "x": 48.77,
+    "y": 231.22,
+    "pn": "",
+    "homed": true,
+    "homing": false,
+    "msg": "回零完成",
+    "target": null,
+    "limits": [
+      1.0,
+      299.0,
+      1.0,
+      299.0
+    ],
+    "feed": {
+      "min": 300,
+      "default": 3000,
+      "max": 6000
+    }
+  },
+  "motion_after": {
+    "connected": true,
+    "state": "Idle",
+    "x": 48.77,
+    "y": 231.22,
+    "pn": "",
+    "homed": true,
+    "homing": false,
+    "msg": "回零完成",
+    "target": null,
+    "limits": [
+      1.0,
+      299.0,
+      1.0,
+      299.0
+    ],
+    "feed": {
+      "min": 300,
+      "default": 3000,
+      "max": 6000
+    }
+  },
+  "snapshot": {
+    "ok": true,
+    "filename": "global_20261203_192202_1920x1080.png",
+    "path": "snapshots/global_20261203_192202_1920x1080.png",
+    "url": "/snapshots/global_20261203_192202_1920x1080.png",
+    "bytes": 1491049
+  },
+  "image_file": "E:\\hackathon_probe\\calibration_session\\id1_global_20261203_192202_1920x1080.png",
+  "pixel_reference_file": "probe_targets_pointer.json",
+  "machine_xy": [
+    48.77,
+    231.22
+  ]
+}

@@ -1,0 +1,3008 @@
+{
+  "version": 1,
+  "resolution": [
+    1280,
+    720
+  ],
+  "origin_xy": [
+    99.0,
+    165.0
+  ],
+  "created_at": "2026-12-03T15:25:22.470422+00:00",
+  "status": "complete",
+  "plan": [
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "baseline",
+      "phase": "training",
+      "pose_id": "main00"
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02"
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04"
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06"
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08"
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10"
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12"
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14"
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16"
+    }
+  ],
+  "frames": [
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "baseline",
+      "phase": "training",
+      "pose_id": "main00",
+      "path": "frame_0000.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 0,
+      "step_index": 0,
+      "label": "baseline",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:22.732311+00:00",
+      "sha256": "6bf40a345242c347ece825b8224b1a8a46d0d74ef8f9fea51e2dd158042c4f13",
+      "snapshot": "snap_20261203_232522_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "baseline",
+      "phase": "training",
+      "pose_id": "main00",
+      "path": "frame_0001.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 1,
+      "step_index": 0,
+      "label": "baseline",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:22.982585+00:00",
+      "sha256": "34daec741e795b083b1639fc3b52523d720596ce0a439a7b5c4b58b50a8c8333",
+      "snapshot": "snap_20261203_232522_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "baseline",
+      "phase": "training",
+      "pose_id": "main00",
+      "path": "frame_0002.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 2,
+      "step_index": 0,
+      "label": "baseline",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:23.239821+00:00",
+      "sha256": "cb761352e5d6d4a4ebd527fbcd0ee649beeba86edcf16d26e269ee77ea42dd72",
+      "snapshot": "snap_20261203_232523_1280x720.png"
+    },
+    {
+      "xy": [
+        99.5,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0003.png",
+      "requested_xy": [
+        99.5,
+        165.0
+      ],
+      "relative_xy": [
+        0.5,
+        0.0
+      ],
+      "sample_index": 3,
+      "step_index": 1,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:23.965157+00:00",
+      "sha256": "754e2cebd056e1b2862570a7415590f739469805c64824313b9814632e789e2b",
+      "snapshot": "snap_20261203_232523_1280x720_2.png"
+    },
+    {
+      "xy": [
+        100.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0004.png",
+      "requested_xy": [
+        100.0,
+        165.0
+      ],
+      "relative_xy": [
+        1.0,
+        0.0
+      ],
+      "sample_index": 4,
+      "step_index": 2,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:24.643056+00:00",
+      "sha256": "9153b60aa53e125891157ee3c14507e2d71e0d8577b6b363ddded2fd12038243",
+      "snapshot": "snap_20261203_232524_1280x720.png"
+    },
+    {
+      "xy": [
+        100.5,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0005.png",
+      "requested_xy": [
+        100.5,
+        165.0
+      ],
+      "relative_xy": [
+        1.5,
+        0.0
+      ],
+      "sample_index": 5,
+      "step_index": 3,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:25.268604+00:00",
+      "sha256": "46e03d86a069d02c27b9e5d59d0dc272d719abc75c6714b4a0580ea47387229d",
+      "snapshot": "snap_20261203_232525_1280x720.png"
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0006.png",
+      "requested_xy": [
+        101.0,
+        165.0
+      ],
+      "relative_xy": [
+        2.0,
+        0.0
+      ],
+      "sample_index": 6,
+      "step_index": 4,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:25.997999+00:00",
+      "sha256": "c7bcf2d4f637fdb4ca479dba5f1d1a5de8b58b5a36d77deb01c956c2ea098be3",
+      "snapshot": "snap_20261203_232525_1280x720_2.png"
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0007.png",
+      "requested_xy": [
+        101.0,
+        165.0
+      ],
+      "relative_xy": [
+        2.0,
+        0.0
+      ],
+      "sample_index": 7,
+      "step_index": 4,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:26.264410+00:00",
+      "sha256": "bb7c02440eb217f845c9242ee6e19d4ceb9d0260815cb2d2d6ead9682144f258",
+      "snapshot": "snap_20261203_232526_1280x720.png"
+    },
+    {
+      "xy": [
+        101.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main01",
+      "path": "frame_0008.png",
+      "requested_xy": [
+        101.0,
+        165.0
+      ],
+      "relative_xy": [
+        2.0,
+        0.0
+      ],
+      "sample_index": 8,
+      "step_index": 4,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:26.514991+00:00",
+      "sha256": "ad8b92728b9bb7332c24d66619d38534664ce852e26d15b9e1924f691dd3a0f9",
+      "snapshot": "snap_20261203_232526_1280x720_2.png"
+    },
+    {
+      "xy": [
+        100.5,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0009.png",
+      "requested_xy": [
+        100.5,
+        165.0
+      ],
+      "relative_xy": [
+        1.5,
+        0.0
+      ],
+      "sample_index": 9,
+      "step_index": 5,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:27.184423+00:00",
+      "sha256": "84efef247ea249ceaec00535bbc15bef78442547e3115367bc82954059eed93b",
+      "snapshot": "snap_20261203_232527_1280x720.png"
+    },
+    {
+      "xy": [
+        100.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0010.png",
+      "requested_xy": [
+        100.0,
+        165.0
+      ],
+      "relative_xy": [
+        1.0,
+        0.0
+      ],
+      "sample_index": 10,
+      "step_index": 6,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:27.912936+00:00",
+      "sha256": "33db41b5f534b7c812c6f298a35241e41044e6bb8392b287da25cd30d5f82f74",
+      "snapshot": "snap_20261203_232527_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.5,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0011.png",
+      "requested_xy": [
+        99.5,
+        165.0
+      ],
+      "relative_xy": [
+        0.5,
+        0.0
+      ],
+      "sample_index": 11,
+      "step_index": 7,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:28.638872+00:00",
+      "sha256": "b51490c8e7125bdb4070582223070440327a1818d5842fd3e15ee0da10f99ff9",
+      "snapshot": "snap_20261203_232528_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0012.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 12,
+      "step_index": 8,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:29.376605+00:00",
+      "sha256": "4bae5a70253cc2c861b200e72e9688cd13cb76dfb3ff9fe812abb1e490246fa9",
+      "snapshot": "snap_20261203_232529_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0013.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 13,
+      "step_index": 8,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:29.628937+00:00",
+      "sha256": "79e50ad7e333b4e494dfcaf774ed7e0e40dfc56e8db9babf91918d09b74cb10f",
+      "snapshot": "snap_20261203_232529_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main02",
+      "path": "frame_0014.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 14,
+      "step_index": 8,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:29.880271+00:00",
+      "sha256": "e1a17225def8c51dd6bc0f7a2cea643b173aba8090f4b1bbcb24c12fa1747f7b",
+      "snapshot": "snap_20261203_232529_1280x720_3.png"
+    },
+    {
+      "xy": [
+        98.5,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0015.png",
+      "requested_xy": [
+        98.5,
+        165.0
+      ],
+      "relative_xy": [
+        -0.5,
+        0.0
+      ],
+      "sample_index": 15,
+      "step_index": 9,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:30.566193+00:00",
+      "sha256": "4c3cd15c622951bbf3002e9bdb9ed7cc3ac6189c8253cb35f6b0b3311d3f62c0",
+      "snapshot": "snap_20261203_232530_1280x720.png"
+    },
+    {
+      "xy": [
+        98.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0016.png",
+      "requested_xy": [
+        98.0,
+        165.0
+      ],
+      "relative_xy": [
+        -1.0,
+        0.0
+      ],
+      "sample_index": 16,
+      "step_index": 10,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:31.246439+00:00",
+      "sha256": "fd1f40f4f29deb9c7457dd2123770a7397ecdf18c0f219c9bfc9b0cfc64ca4a4",
+      "snapshot": "snap_20261203_232531_1280x720.png"
+    },
+    {
+      "xy": [
+        97.5,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0017.png",
+      "requested_xy": [
+        97.5,
+        165.0
+      ],
+      "relative_xy": [
+        -1.5,
+        0.0
+      ],
+      "sample_index": 17,
+      "step_index": 11,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:31.874310+00:00",
+      "sha256": "36b629630648573f53f31d57d3bf20d59a3b44585d8fc55aebd683432a9a3dc9",
+      "snapshot": "snap_20261203_232531_1280x720_2.png"
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0018.png",
+      "requested_xy": [
+        97.0,
+        165.0
+      ],
+      "relative_xy": [
+        -2.0,
+        0.0
+      ],
+      "sample_index": 18,
+      "step_index": 12,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:32.552914+00:00",
+      "sha256": "6067e6824fd10715dd4425f1b72cf591a7d91fe11497f305769a7f126f428065",
+      "snapshot": "snap_20261203_232532_1280x720.png"
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0019.png",
+      "requested_xy": [
+        97.0,
+        165.0
+      ],
+      "relative_xy": [
+        -2.0,
+        0.0
+      ],
+      "sample_index": 19,
+      "step_index": 12,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:32.817600+00:00",
+      "sha256": "ef3c9584882c479076c7cbcfb86334240887ed1a64c1e97103daf8211ce91feb",
+      "snapshot": "snap_20261203_232532_1280x720_2.png"
+    },
+    {
+      "xy": [
+        97.0,
+        165.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main03",
+      "path": "frame_0020.png",
+      "requested_xy": [
+        97.0,
+        165.0
+      ],
+      "relative_xy": [
+        -2.0,
+        0.0
+      ],
+      "sample_index": 20,
+      "step_index": 12,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:33.072401+00:00",
+      "sha256": "95399e4061f679871ef0a07e1b39f9bab2c58fd2419014b59b5f9b040bd9bfe3",
+      "snapshot": "snap_20261203_232532_1280x720_3.png"
+    },
+    {
+      "xy": [
+        97.5,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0021.png",
+      "requested_xy": [
+        97.5,
+        165.0
+      ],
+      "relative_xy": [
+        -1.5,
+        0.0
+      ],
+      "sample_index": 21,
+      "step_index": 13,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:33.807465+00:00",
+      "sha256": "6691de9fc780374597724450db52a738031c2079fcf56ed1a78afe1da62e3f7a",
+      "snapshot": "snap_20261203_232533_1280x720.png"
+    },
+    {
+      "xy": [
+        98.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0022.png",
+      "requested_xy": [
+        98.0,
+        165.0
+      ],
+      "relative_xy": [
+        -1.0,
+        0.0
+      ],
+      "sample_index": 22,
+      "step_index": 14,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:34.544406+00:00",
+      "sha256": "0eca2838ac5b9a6f611bd8207631c6024ca05dcc455369519e1f22f2b4d5e466",
+      "snapshot": "snap_20261203_232534_1280x720.png"
+    },
+    {
+      "xy": [
+        98.5,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0023.png",
+      "requested_xy": [
+        98.5,
+        165.0
+      ],
+      "relative_xy": [
+        -0.5,
+        0.0
+      ],
+      "sample_index": 23,
+      "step_index": 15,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:35.217568+00:00",
+      "sha256": "48a29176e5c03062514ea8db14b4d8e76d7fd59b7cff8a56a87692e7eb7c8b41",
+      "snapshot": "snap_20261203_232535_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0024.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 24,
+      "step_index": 16,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:35.876470+00:00",
+      "sha256": "bf4a06657056616d16ba3b37c0b7dbd68a64df0c4c178749bc9fef9b3f10327f",
+      "snapshot": "snap_20261203_232535_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0025.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 25,
+      "step_index": 16,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:36.136944+00:00",
+      "sha256": "5c6fe0431543ef2bf04a180013b9dc309d5c0bb16692d465645a3a873ba2ba35",
+      "snapshot": "snap_20261203_232536_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main04",
+      "path": "frame_0026.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 26,
+      "step_index": 16,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:36.388907+00:00",
+      "sha256": "c9da7d5cbf2ebaa7f196fcc541636a40fb6d887e741cb0cd389390a7c94ce863",
+      "snapshot": "snap_20261203_232536_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.5
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0027.png",
+      "requested_xy": [
+        99.0,
+        165.5
+      ],
+      "relative_xy": [
+        0.0,
+        0.5
+      ],
+      "sample_index": 27,
+      "step_index": 17,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:37.009006+00:00",
+      "sha256": "67653a44291803184d40748c598da7103d95f7d1692571655649b43c5a2dbb59",
+      "snapshot": "snap_20261203_232536_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.0,
+        166.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0028.png",
+      "requested_xy": [
+        99.0,
+        166.0
+      ],
+      "relative_xy": [
+        0.0,
+        1.0
+      ],
+      "sample_index": 28,
+      "step_index": 18,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:37.627758+00:00",
+      "sha256": "89cac9e033cfd7911abae3dea9915485b0c7025df91cf73524ea30a0efcf3242",
+      "snapshot": "snap_20261203_232537_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        166.5
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0029.png",
+      "requested_xy": [
+        99.0,
+        166.5
+      ],
+      "relative_xy": [
+        0.0,
+        1.5
+      ],
+      "sample_index": 29,
+      "step_index": 19,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:38.261655+00:00",
+      "sha256": "bd4471e5a8f6b7740de33afdd911444a150de81213fe76218f35731cf259208b",
+      "snapshot": "snap_20261203_232538_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0030.png",
+      "requested_xy": [
+        99.0,
+        167.0
+      ],
+      "relative_xy": [
+        0.0,
+        2.0
+      ],
+      "sample_index": 30,
+      "step_index": 20,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:38.937336+00:00",
+      "sha256": "9935038ce8ad2ceec1e4cdcd556f0a979f1773ad8ccc9f217c9b56b4ebfd47e0",
+      "snapshot": "snap_20261203_232538_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0031.png",
+      "requested_xy": [
+        99.0,
+        167.0
+      ],
+      "relative_xy": [
+        0.0,
+        2.0
+      ],
+      "sample_index": 31,
+      "step_index": 20,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:39.188301+00:00",
+      "sha256": "20a48c490b74736429bb701c812fc43db764062f2438bf614a35f2ffcc73c707",
+      "snapshot": "snap_20261203_232539_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        167.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main05",
+      "path": "frame_0032.png",
+      "requested_xy": [
+        99.0,
+        167.0
+      ],
+      "relative_xy": [
+        0.0,
+        2.0
+      ],
+      "sample_index": 32,
+      "step_index": 20,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:39.438948+00:00",
+      "sha256": "27580b406e0bbfd0b9c625567e1746a7496a0d516cfe22195fc18636ba689af9",
+      "snapshot": "snap_20261203_232539_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        166.5
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0033.png",
+      "requested_xy": [
+        99.0,
+        166.5
+      ],
+      "relative_xy": [
+        0.0,
+        1.5
+      ],
+      "sample_index": 33,
+      "step_index": 21,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:40.057201+00:00",
+      "sha256": "fe96be78f8943d14e7c8a7959a026e809499b15b56469d94613d204d9f991595",
+      "snapshot": "snap_20261203_232539_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.0,
+        166.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0034.png",
+      "requested_xy": [
+        99.0,
+        166.0
+      ],
+      "relative_xy": [
+        0.0,
+        1.0
+      ],
+      "sample_index": 34,
+      "step_index": 22,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:40.739559+00:00",
+      "sha256": "708f26e5e0652331c17ea70fb4a61d99816af97b3821581d4ac5b1aab3391480",
+      "snapshot": "snap_20261203_232540_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.5
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0035.png",
+      "requested_xy": [
+        99.0,
+        165.5
+      ],
+      "relative_xy": [
+        0.0,
+        0.5
+      ],
+      "sample_index": 35,
+      "step_index": 23,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:41.364731+00:00",
+      "sha256": "e10a2c340e1d16ff373d5a293472f4b2e953ff8defa08620b4ec29d39e122865",
+      "snapshot": "snap_20261203_232541_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0036.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 36,
+      "step_index": 24,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:41.943346+00:00",
+      "sha256": "f46d9d6fef0ad34561a9c47b83665ad31d76d8e343ef525dc6e337b8223eb9a4",
+      "snapshot": "snap_20261203_232541_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0037.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 37,
+      "step_index": 24,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:42.205662+00:00",
+      "sha256": "9c274c30ee3b2595689bbc43cc2ec8e456684159efdf862617867b183ff88267",
+      "snapshot": "snap_20261203_232542_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main06",
+      "path": "frame_0038.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 38,
+      "step_index": 24,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:42.465563+00:00",
+      "sha256": "b5e32b7000ea9ff5f73d52fc76e0c23b79e0182105c4d36ce12d6f028102ceed",
+      "snapshot": "snap_20261203_232542_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        164.5
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0039.png",
+      "requested_xy": [
+        99.0,
+        164.5
+      ],
+      "relative_xy": [
+        0.0,
+        -0.5
+      ],
+      "sample_index": 39,
+      "step_index": 25,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:43.150005+00:00",
+      "sha256": "1b020deb825a8ec3c9d2786e02e438819d55277c61729ed518f0d7b5f5199aa6",
+      "snapshot": "snap_20261203_232543_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        164.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0040.png",
+      "requested_xy": [
+        99.0,
+        164.0
+      ],
+      "relative_xy": [
+        0.0,
+        -1.0
+      ],
+      "sample_index": 40,
+      "step_index": 26,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:43.771519+00:00",
+      "sha256": "635719b8e3b22010c6f322f05bac221a0513054ecf90856dce7d02f280fce819",
+      "snapshot": "snap_20261203_232543_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        163.5
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0041.png",
+      "requested_xy": [
+        99.0,
+        163.5
+      ],
+      "relative_xy": [
+        0.0,
+        -1.5
+      ],
+      "sample_index": 41,
+      "step_index": 27,
+      "label": "training",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:44.499691+00:00",
+      "sha256": "479d16d22c7ddd6641fef129c626c633db99707bb578a65153cb6c8f5c36a932",
+      "snapshot": "snap_20261203_232544_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0042.png",
+      "requested_xy": [
+        99.0,
+        163.0
+      ],
+      "relative_xy": [
+        0.0,
+        -2.0
+      ],
+      "sample_index": 42,
+      "step_index": 28,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:45.225818+00:00",
+      "sha256": "0dd6e4e1d2fdefa1192bcc611331ba76ba7469bd6da48b037b38842f9f39230e",
+      "snapshot": "snap_20261203_232545_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0043.png",
+      "requested_xy": [
+        99.0,
+        163.0
+      ],
+      "relative_xy": [
+        0.0,
+        -2.0
+      ],
+      "sample_index": 43,
+      "step_index": 28,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:45.478477+00:00",
+      "sha256": "64abb9a88fede739a46acf18c8c85c3ba9475b5e7e98e0b78b4334605202887e",
+      "snapshot": "snap_20261203_232545_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        163.0
+      ],
+      "role": "train",
+      "phase": "training",
+      "pose_id": "main07",
+      "path": "frame_0044.png",
+      "requested_xy": [
+        99.0,
+        163.0
+      ],
+      "relative_xy": [
+        0.0,
+        -2.0
+      ],
+      "sample_index": 44,
+      "step_index": 28,
+      "label": "training",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:45.742734+00:00",
+      "sha256": "1456a401e84ec172b08ac64ec229a2faea096df66a49335fe48652b585f6eb5a",
+      "snapshot": "snap_20261203_232545_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.0,
+        163.5
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0045.png",
+      "requested_xy": [
+        99.0,
+        163.5
+      ],
+      "relative_xy": [
+        0.0,
+        -1.5
+      ],
+      "sample_index": 45,
+      "step_index": 29,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:46.429320+00:00",
+      "sha256": "49f1e4a97f78475edf93f15d12fcf90da230f33be4645cabae970372ca7bbf8d",
+      "snapshot": "snap_20261203_232546_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        164.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0046.png",
+      "requested_xy": [
+        99.0,
+        164.0
+      ],
+      "relative_xy": [
+        0.0,
+        -1.0
+      ],
+      "sample_index": 46,
+      "step_index": 30,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:47.103103+00:00",
+      "sha256": "27594085ee784b96ddf6dbe364b47caee8d144f2672e958c4bd000f5af54bcae",
+      "snapshot": "snap_20261203_232547_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        164.5
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0047.png",
+      "requested_xy": [
+        99.0,
+        164.5
+      ],
+      "relative_xy": [
+        0.0,
+        -0.5
+      ],
+      "sample_index": 47,
+      "step_index": 31,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:47.729119+00:00",
+      "sha256": "6b4dc9a323d918a1ac5d4bd29de3d00a623969d6b0a653fd77482d7cb66b701a",
+      "snapshot": "snap_20261203_232547_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0048.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 48,
+      "step_index": 32,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:48.305152+00:00",
+      "sha256": "0e4a471d4e4b6c48ece199e2b9ed1376663615a33f23102ac6cb8fbef0a708a0",
+      "snapshot": "snap_20261203_232548_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0049.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 49,
+      "step_index": 32,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:48.559195+00:00",
+      "sha256": "0b0e62d4322d395817e54e106db56ce98997e6e1cc79e502c5ada61da776c6a7",
+      "snapshot": "snap_20261203_232548_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "training",
+      "pose_id": "main08",
+      "path": "frame_0050.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 50,
+      "step_index": 32,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:48.816567+00:00",
+      "sha256": "98c110d5b62312b06643a8d95412f8faed1bc7ddbbf0f43b1efc8847a432c82a",
+      "snapshot": "snap_20261203_232548_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.33,
+        165.33
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09",
+      "path": "frame_0051.png",
+      "requested_xy": [
+        99.33333333333333,
+        165.33333333333334
+      ],
+      "relative_xy": [
+        0.3299999999999983,
+        0.3300000000000125
+      ],
+      "sample_index": 51,
+      "step_index": 33,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:49.894420+00:00",
+      "sha256": "8392ebe17851f1fcbb48479818d4e9f84c58006c2e2dd4ba015230f272d38032",
+      "snapshot": "snap_20261203_232549_1280x720.png"
+    },
+    {
+      "xy": [
+        99.67,
+        165.67
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09",
+      "path": "frame_0052.png",
+      "requested_xy": [
+        99.66666666666667,
+        165.66666666666666
+      ],
+      "relative_xy": [
+        0.6700000000000017,
+        0.6699999999999875
+      ],
+      "sample_index": 52,
+      "step_index": 34,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:50.468886+00:00",
+      "sha256": "ee456303baaa3d85b17464632961450fbc133389caa67f86cba81be547a47791",
+      "snapshot": "snap_20261203_232550_1280x720.png"
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09",
+      "path": "frame_0053.png",
+      "requested_xy": [
+        100.0,
+        166.0
+      ],
+      "relative_xy": [
+        1.0,
+        1.0
+      ],
+      "sample_index": 53,
+      "step_index": 35,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:51.107043+00:00",
+      "sha256": "353b04af0ada409bb112b2b6cce9ae9a4e8b8f32353e0f4880395964d1a442f6",
+      "snapshot": "snap_20261203_232550_1280x720_2.png"
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09",
+      "path": "frame_0054.png",
+      "requested_xy": [
+        100.0,
+        166.0
+      ],
+      "relative_xy": [
+        1.0,
+        1.0
+      ],
+      "sample_index": 54,
+      "step_index": 35,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:51.385540+00:00",
+      "sha256": "2e8c978a1905dc6b6ffcd6518bc75e759a6b0cd7ed13450b5170c5f165cd29be",
+      "snapshot": "snap_20261203_232551_1280x720.png"
+    },
+    {
+      "xy": [
+        100.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main09",
+      "path": "frame_0055.png",
+      "requested_xy": [
+        100.0,
+        166.0
+      ],
+      "relative_xy": [
+        1.0,
+        1.0
+      ],
+      "sample_index": 55,
+      "step_index": 35,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:51.648965+00:00",
+      "sha256": "93ff6f4a378c08503f7ebf2e66bcb97565c6d744367eceef8849b793af57be33",
+      "snapshot": "snap_20261203_232551_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.67,
+        165.67
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10",
+      "path": "frame_0056.png",
+      "requested_xy": [
+        99.66666666666667,
+        165.66666666666666
+      ],
+      "relative_xy": [
+        0.6700000000000017,
+        0.6699999999999875
+      ],
+      "sample_index": 56,
+      "step_index": 36,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:52.277349+00:00",
+      "sha256": "311a1822a9fd031f21f6e66e1b41227fe36cb85eab4528d1da1b2831dc4df419",
+      "snapshot": "snap_20261203_232552_1280x720.png"
+    },
+    {
+      "xy": [
+        99.33,
+        165.33
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10",
+      "path": "frame_0057.png",
+      "requested_xy": [
+        99.33333333333333,
+        165.33333333333334
+      ],
+      "relative_xy": [
+        0.3299999999999983,
+        0.3300000000000125
+      ],
+      "sample_index": 57,
+      "step_index": 37,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:52.900329+00:00",
+      "sha256": "89c175c358cb012197745cbde74271c20b5fc4ec0cd5cf1f6c579e522de9517a",
+      "snapshot": "snap_20261203_232552_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10",
+      "path": "frame_0058.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 58,
+      "step_index": 38,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:53.480932+00:00",
+      "sha256": "74818f51effb5c6fb5cca291ebf4a64f107ab999eaef33310f0b71fe7230ae39",
+      "snapshot": "snap_20261203_232553_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10",
+      "path": "frame_0059.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 59,
+      "step_index": 38,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:53.733455+00:00",
+      "sha256": "93100475562ca2ff405e51523b1fa699f4214eed2275f8d20290340d76845bca",
+      "snapshot": "snap_20261203_232553_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main10",
+      "path": "frame_0060.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 60,
+      "step_index": 38,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:53.987172+00:00",
+      "sha256": "b7ac48f5c24e3ce7f710a91645a1e637de3e959fe1f6711dc0e4c2e4e7640f2a",
+      "snapshot": "snap_20261203_232553_1280x720_3.png"
+    },
+    {
+      "xy": [
+        98.67,
+        165.33
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11",
+      "path": "frame_0061.png",
+      "requested_xy": [
+        98.66666666666667,
+        165.33333333333334
+      ],
+      "relative_xy": [
+        -0.3299999999999983,
+        0.3300000000000125
+      ],
+      "sample_index": 61,
+      "step_index": 39,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:54.612595+00:00",
+      "sha256": "addb7d64273e2b570aa500ccd9755189e9bbfcd849d66911545a97b47492b868",
+      "snapshot": "snap_20261203_232554_1280x720.png"
+    },
+    {
+      "xy": [
+        98.33,
+        165.67
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11",
+      "path": "frame_0062.png",
+      "requested_xy": [
+        98.33333333333333,
+        165.66666666666666
+      ],
+      "relative_xy": [
+        -0.6700000000000017,
+        0.6699999999999875
+      ],
+      "sample_index": 62,
+      "step_index": 40,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:55.182697+00:00",
+      "sha256": "c255457480885de5a80d7723c443b417bc784d3ae6dd61c47957ced3d591aa84",
+      "snapshot": "snap_20261203_232555_1280x720.png"
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11",
+      "path": "frame_0063.png",
+      "requested_xy": [
+        98.0,
+        166.0
+      ],
+      "relative_xy": [
+        -1.0,
+        1.0
+      ],
+      "sample_index": 63,
+      "step_index": 41,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:55.802889+00:00",
+      "sha256": "b8b2f4401ee404561a43f2f7b5ebf8a192f1d8a2dd1acf20c3d1154e64b79a53",
+      "snapshot": "snap_20261203_232555_1280x720_2.png"
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11",
+      "path": "frame_0064.png",
+      "requested_xy": [
+        98.0,
+        166.0
+      ],
+      "relative_xy": [
+        -1.0,
+        1.0
+      ],
+      "sample_index": 64,
+      "step_index": 41,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:56.054228+00:00",
+      "sha256": "3dd9e1cae82b6fdec92fa8525df51818577afe083af4bcfeb650a88cf70abc43",
+      "snapshot": "snap_20261203_232555_1280x720_3.png"
+    },
+    {
+      "xy": [
+        98.0,
+        166.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main11",
+      "path": "frame_0065.png",
+      "requested_xy": [
+        98.0,
+        166.0
+      ],
+      "relative_xy": [
+        -1.0,
+        1.0
+      ],
+      "sample_index": 65,
+      "step_index": 41,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:56.317318+00:00",
+      "sha256": "280115e7edec668d1f53f115b37652908453a092501a24fc61d795ef629a9421",
+      "snapshot": "snap_20261203_232556_1280x720.png"
+    },
+    {
+      "xy": [
+        98.33,
+        165.67
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12",
+      "path": "frame_0066.png",
+      "requested_xy": [
+        98.33333333333333,
+        165.66666666666666
+      ],
+      "relative_xy": [
+        -0.6700000000000017,
+        0.6699999999999875
+      ],
+      "sample_index": 66,
+      "step_index": 42,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:56.998911+00:00",
+      "sha256": "28c591d7bd8b8ef16b76a0e5c71d10b582308c2b251b2a4dda4bde33df27d22a",
+      "snapshot": "snap_20261203_232556_1280x720_2.png"
+    },
+    {
+      "xy": [
+        98.67,
+        165.33
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12",
+      "path": "frame_0067.png",
+      "requested_xy": [
+        98.66666666666667,
+        165.33333333333334
+      ],
+      "relative_xy": [
+        -0.3299999999999983,
+        0.3300000000000125
+      ],
+      "sample_index": 67,
+      "step_index": 43,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:57.584099+00:00",
+      "sha256": "d82fdea42205ae20deb43f4006733e7f0980b541c39980b67150834bb3547c47",
+      "snapshot": "snap_20261203_232557_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12",
+      "path": "frame_0068.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 68,
+      "step_index": 44,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:58.209982+00:00",
+      "sha256": "69235ed32f187d553859f140b084b72da1aea0b0b094b8a6d89aacfa16dd5af4",
+      "snapshot": "snap_20261203_232558_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12",
+      "path": "frame_0069.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 69,
+      "step_index": 44,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:58.477699+00:00",
+      "sha256": "ac90970d74aa33ed227a7af9ae56f3ed3459fe5086291c44baa3ab82378d407d",
+      "snapshot": "snap_20261203_232558_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main12",
+      "path": "frame_0070.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 70,
+      "step_index": 44,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:25:58.729994+00:00",
+      "sha256": "ebecc6542d67fc8fc5a7f6e99e9ac230f2ecdd223c45673890dcd0f02d8ff455",
+      "snapshot": "snap_20261203_232558_1280x720_3.png"
+    },
+    {
+      "xy": [
+        98.67,
+        164.67
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13",
+      "path": "frame_0071.png",
+      "requested_xy": [
+        98.66666666666667,
+        164.66666666666666
+      ],
+      "relative_xy": [
+        -0.3299999999999983,
+        -0.3300000000000125
+      ],
+      "sample_index": 71,
+      "step_index": 45,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:25:59.402745+00:00",
+      "sha256": "1f68d939587299b58fa718498836da9637f28553ad7542816bc7588602554d9c",
+      "snapshot": "snap_20261203_232559_1280x720.png"
+    },
+    {
+      "xy": [
+        98.33,
+        164.33
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13",
+      "path": "frame_0072.png",
+      "requested_xy": [
+        98.33333333333333,
+        164.33333333333334
+      ],
+      "relative_xy": [
+        -0.6700000000000017,
+        -0.6699999999999875
+      ],
+      "sample_index": 72,
+      "step_index": 46,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:00.041816+00:00",
+      "sha256": "3b9a92722f7901db4ad54241a311e6f515925c9e9bf487f655f1cd2da6f502eb",
+      "snapshot": "snap_20261203_232559_1280x720_2.png"
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13",
+      "path": "frame_0073.png",
+      "requested_xy": [
+        98.0,
+        164.0
+      ],
+      "relative_xy": [
+        -1.0,
+        -1.0
+      ],
+      "sample_index": 73,
+      "step_index": 47,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:00.717260+00:00",
+      "sha256": "8c07c5a910d581c891c3d97d2dc487eff076b3a4a59025b23dd3a77d82e102a9",
+      "snapshot": "snap_20261203_232600_1280x720.png"
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13",
+      "path": "frame_0074.png",
+      "requested_xy": [
+        98.0,
+        164.0
+      ],
+      "relative_xy": [
+        -1.0,
+        -1.0
+      ],
+      "sample_index": 74,
+      "step_index": 47,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:00.971532+00:00",
+      "sha256": "a56a837ef15735ec65fe417ee99419adeae9e72910d15e113c254d0c7142ea1c",
+      "snapshot": "snap_20261203_232600_1280x720_2.png"
+    },
+    {
+      "xy": [
+        98.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main13",
+      "path": "frame_0075.png",
+      "requested_xy": [
+        98.0,
+        164.0
+      ],
+      "relative_xy": [
+        -1.0,
+        -1.0
+      ],
+      "sample_index": 75,
+      "step_index": 47,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:01.225309+00:00",
+      "sha256": "982ce6f6e3dd8f00773944bb1a20d6362019739b299cffb09c8c05a3808a172c",
+      "snapshot": "snap_20261203_232601_1280x720.png"
+    },
+    {
+      "xy": [
+        98.33,
+        164.33
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14",
+      "path": "frame_0076.png",
+      "requested_xy": [
+        98.33333333333333,
+        164.33333333333334
+      ],
+      "relative_xy": [
+        -0.6700000000000017,
+        -0.6699999999999875
+      ],
+      "sample_index": 76,
+      "step_index": 48,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:01.819541+00:00",
+      "sha256": "811e030d76d7b4d67362d42dd85677b2a284904881899294cc3176a9abfdf329",
+      "snapshot": "snap_20261203_232601_1280x720_2.png"
+    },
+    {
+      "xy": [
+        98.67,
+        164.67
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14",
+      "path": "frame_0077.png",
+      "requested_xy": [
+        98.66666666666667,
+        164.66666666666666
+      ],
+      "relative_xy": [
+        -0.3299999999999983,
+        -0.3300000000000125
+      ],
+      "sample_index": 77,
+      "step_index": 49,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:02.402188+00:00",
+      "sha256": "a73bc5b700a0599ef1944791359e907892115eb990ddbd44afbd9a69f3b97d2d",
+      "snapshot": "snap_20261203_232602_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14",
+      "path": "frame_0078.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 78,
+      "step_index": 50,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:03.033058+00:00",
+      "sha256": "0952147ad81ec15d09518f87518603c560cba8668f13b84c9f89e979be37c150",
+      "snapshot": "snap_20261203_232602_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14",
+      "path": "frame_0079.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 79,
+      "step_index": 50,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:03.286091+00:00",
+      "sha256": "c3b3cb52adbeda52321335fd7a5ebf6c970036f58f26a33f1bf019bf7b65aad9",
+      "snapshot": "snap_20261203_232603_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main14",
+      "path": "frame_0080.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 80,
+      "step_index": 50,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:03.557629+00:00",
+      "sha256": "36d5ece6844511a59a0372c299208e59761ce20e1820bbf2388bdc95b0e854c2",
+      "snapshot": "snap_20261203_232603_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.33,
+        164.67
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15",
+      "path": "frame_0081.png",
+      "requested_xy": [
+        99.33333333333333,
+        164.66666666666666
+      ],
+      "relative_xy": [
+        0.3299999999999983,
+        -0.3300000000000125
+      ],
+      "sample_index": 81,
+      "step_index": 51,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:04.234014+00:00",
+      "sha256": "fb14f2231a7fce5a52d1cd23ea9a431a26996a2ca05a5b2ec141a212964cc6a9",
+      "snapshot": "snap_20261203_232604_1280x720.png"
+    },
+    {
+      "xy": [
+        99.67,
+        164.33
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15",
+      "path": "frame_0082.png",
+      "requested_xy": [
+        99.66666666666667,
+        164.33333333333334
+      ],
+      "relative_xy": [
+        0.6700000000000017,
+        -0.6699999999999875
+      ],
+      "sample_index": 82,
+      "step_index": 52,
+      "label": "validation",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:04.810883+00:00",
+      "sha256": "259adfb7eb165706423bdeeb9e701370bb7d17ab6f7558a17e1bf89299e543e1",
+      "snapshot": "snap_20261203_232604_1280x720_2.png"
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15",
+      "path": "frame_0083.png",
+      "requested_xy": [
+        100.0,
+        164.0
+      ],
+      "relative_xy": [
+        1.0,
+        -1.0
+      ],
+      "sample_index": 83,
+      "step_index": 53,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:05.442887+00:00",
+      "sha256": "3a837f9956cbf46b3b23c9832dad68631de86c99cd67af6a16911bb3bdd9fddb",
+      "snapshot": "snap_20261203_232605_1280x720.png"
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15",
+      "path": "frame_0084.png",
+      "requested_xy": [
+        100.0,
+        164.0
+      ],
+      "relative_xy": [
+        1.0,
+        -1.0
+      ],
+      "sample_index": 84,
+      "step_index": 53,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:05.694497+00:00",
+      "sha256": "e6de1f02742afe99caca8e58f519405c98cebedc14a307cec84c833c0ca427ed",
+      "snapshot": "snap_20261203_232605_1280x720_2.png"
+    },
+    {
+      "xy": [
+        100.0,
+        164.0
+      ],
+      "role": "validation",
+      "phase": "validation",
+      "pose_id": "main15",
+      "path": "frame_0085.png",
+      "requested_xy": [
+        100.0,
+        164.0
+      ],
+      "relative_xy": [
+        1.0,
+        -1.0
+      ],
+      "sample_index": 85,
+      "step_index": 53,
+      "label": "validation",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:05.945905+00:00",
+      "sha256": "1a904afad25cb274a4cc8b5eeb02c2c56e17163d700e6e2c5c7a3f85008452a1",
+      "snapshot": "snap_20261203_232605_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.67,
+        164.33
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16",
+      "path": "frame_0086.png",
+      "requested_xy": [
+        99.66666666666667,
+        164.33333333333334
+      ],
+      "relative_xy": [
+        0.6700000000000017,
+        -0.6699999999999875
+      ],
+      "sample_index": 86,
+      "step_index": 54,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:06.627190+00:00",
+      "sha256": "4bc926e930abca712a219d7f33d1d9ee3c48c7c23431c6c695db3b7ef0f42188",
+      "snapshot": "snap_20261203_232606_1280x720.png"
+    },
+    {
+      "xy": [
+        99.33,
+        164.67
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16",
+      "path": "frame_0087.png",
+      "requested_xy": [
+        99.33333333333333,
+        164.66666666666666
+      ],
+      "relative_xy": [
+        0.3299999999999983,
+        -0.3300000000000125
+      ],
+      "sample_index": 87,
+      "step_index": 55,
+      "label": "return",
+      "endpoint": false,
+      "t": "2026-12-03T15:26:07.209450+00:00",
+      "sha256": "ca41b489e06f785534f9a005fda31fb4507a915c3977fb562ddb36379285ec57",
+      "snapshot": "snap_20261203_232607_1280x720.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16",
+      "path": "frame_0088.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 88,
+      "step_index": 56,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:07.839948+00:00",
+      "sha256": "64dea735d67c8aa6b8d2baaf9d2081d4ca507bcb146ad4fba45717a2c55b93a9",
+      "snapshot": "snap_20261203_232607_1280x720_2.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16",
+      "path": "frame_0089.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 89,
+      "step_index": 56,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:08.095658+00:00",
+      "sha256": "4e5cd9d8cb94cc4210a34f7245beaa51c632da2ffc2acc9f43f57371dc5be7f8",
+      "snapshot": "snap_20261203_232607_1280x720_3.png"
+    },
+    {
+      "xy": [
+        99.0,
+        165.0
+      ],
+      "role": "return",
+      "phase": "validation",
+      "pose_id": "main16",
+      "path": "frame_0090.png",
+      "requested_xy": [
+        99.0,
+        165.0
+      ],
+      "relative_xy": [
+        0.0,
+        0.0
+      ],
+      "sample_index": 90,
+      "step_index": 56,
+      "label": "return",
+      "endpoint": true,
+      "t": "2026-12-03T15:26:08.345082+00:00",
+      "sha256": "d5df0dbd059bb3e15edd1c372a7dbb8463f52d4f7c480f03902266bebc72b447",
+      "snapshot": "snap_20261203_232608_1280x720.png"
+    }
+  ],
+  "commands": [
+    {
+      "target_xy": [
+        99.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:23.241377+00:00",
+      "step_index": 1,
+      "pose_id": "main01"
+    },
+    {
+      "target_xy": [
+        100.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:23.967451+00:00",
+      "step_index": 2,
+      "pose_id": "main01"
+    },
+    {
+      "target_xy": [
+        100.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:24.644375+00:00",
+      "step_index": 3,
+      "pose_id": "main01"
+    },
+    {
+      "target_xy": [
+        101.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:25.270010+00:00",
+      "step_index": 4,
+      "pose_id": "main01"
+    },
+    {
+      "target_xy": [
+        100.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:26.516525+00:00",
+      "step_index": 5,
+      "pose_id": "main02"
+    },
+    {
+      "target_xy": [
+        100.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:27.186109+00:00",
+      "step_index": 6,
+      "pose_id": "main02"
+    },
+    {
+      "target_xy": [
+        99.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:27.914270+00:00",
+      "step_index": 7,
+      "pose_id": "main02"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:28.640416+00:00",
+      "step_index": 8,
+      "pose_id": "main02"
+    },
+    {
+      "target_xy": [
+        98.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:29.881897+00:00",
+      "step_index": 9,
+      "pose_id": "main03"
+    },
+    {
+      "target_xy": [
+        98.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:30.568086+00:00",
+      "step_index": 10,
+      "pose_id": "main03"
+    },
+    {
+      "target_xy": [
+        97.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:31.249859+00:00",
+      "step_index": 11,
+      "pose_id": "main03"
+    },
+    {
+      "target_xy": [
+        97.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:31.877308+00:00",
+      "step_index": 12,
+      "pose_id": "main03"
+    },
+    {
+      "target_xy": [
+        97.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:33.073954+00:00",
+      "step_index": 13,
+      "pose_id": "main04"
+    },
+    {
+      "target_xy": [
+        98.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:33.808967+00:00",
+      "step_index": 14,
+      "pose_id": "main04"
+    },
+    {
+      "target_xy": [
+        98.5,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:34.546317+00:00",
+      "step_index": 15,
+      "pose_id": "main04"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:35.219231+00:00",
+      "step_index": 16,
+      "pose_id": "main04"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:36.390578+00:00",
+      "step_index": 17,
+      "pose_id": "main05"
+    },
+    {
+      "target_xy": [
+        99.0,
+        166.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:37.010479+00:00",
+      "step_index": 18,
+      "pose_id": "main05"
+    },
+    {
+      "target_xy": [
+        99.0,
+        166.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:37.629498+00:00",
+      "step_index": 19,
+      "pose_id": "main05"
+    },
+    {
+      "target_xy": [
+        99.0,
+        167.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:38.263854+00:00",
+      "step_index": 20,
+      "pose_id": "main05"
+    },
+    {
+      "target_xy": [
+        99.0,
+        166.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:39.440562+00:00",
+      "step_index": 21,
+      "pose_id": "main06"
+    },
+    {
+      "target_xy": [
+        99.0,
+        166.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:40.058735+00:00",
+      "step_index": 22,
+      "pose_id": "main06"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:40.741674+00:00",
+      "step_index": 23,
+      "pose_id": "main06"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:41.367630+00:00",
+      "step_index": 24,
+      "pose_id": "main06"
+    },
+    {
+      "target_xy": [
+        99.0,
+        164.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:42.467580+00:00",
+      "step_index": 25,
+      "pose_id": "main07"
+    },
+    {
+      "target_xy": [
+        99.0,
+        164.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:43.152443+00:00",
+      "step_index": 26,
+      "pose_id": "main07"
+    },
+    {
+      "target_xy": [
+        99.0,
+        163.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:43.773127+00:00",
+      "step_index": 27,
+      "pose_id": "main07"
+    },
+    {
+      "target_xy": [
+        99.0,
+        163.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:44.501793+00:00",
+      "step_index": 28,
+      "pose_id": "main07"
+    },
+    {
+      "target_xy": [
+        99.0,
+        163.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:45.748417+00:00",
+      "step_index": 29,
+      "pose_id": "main08"
+    },
+    {
+      "target_xy": [
+        99.0,
+        164.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:46.431228+00:00",
+      "step_index": 30,
+      "pose_id": "main08"
+    },
+    {
+      "target_xy": [
+        99.0,
+        164.5
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:47.105010+00:00",
+      "step_index": 31,
+      "pose_id": "main08"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:47.731067+00:00",
+      "step_index": 32,
+      "pose_id": "main08"
+    },
+    {
+      "target_xy": [
+        99.33333333333333,
+        165.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:48.818525+00:00",
+      "step_index": 33,
+      "pose_id": "main09"
+    },
+    {
+      "target_xy": [
+        99.66666666666667,
+        165.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:49.899082+00:00",
+      "step_index": 34,
+      "pose_id": "main09"
+    },
+    {
+      "target_xy": [
+        100.0,
+        166.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:50.470713+00:00",
+      "step_index": 35,
+      "pose_id": "main09"
+    },
+    {
+      "target_xy": [
+        99.66666666666667,
+        165.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:51.651079+00:00",
+      "step_index": 36,
+      "pose_id": "main10"
+    },
+    {
+      "target_xy": [
+        99.33333333333333,
+        165.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:52.279573+00:00",
+      "step_index": 37,
+      "pose_id": "main10"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:52.902185+00:00",
+      "step_index": 38,
+      "pose_id": "main10"
+    },
+    {
+      "target_xy": [
+        98.66666666666667,
+        165.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:53.989343+00:00",
+      "step_index": 39,
+      "pose_id": "main11"
+    },
+    {
+      "target_xy": [
+        98.33333333333333,
+        165.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:54.614728+00:00",
+      "step_index": 40,
+      "pose_id": "main11"
+    },
+    {
+      "target_xy": [
+        98.0,
+        166.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:55.184647+00:00",
+      "step_index": 41,
+      "pose_id": "main11"
+    },
+    {
+      "target_xy": [
+        98.33333333333333,
+        165.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:56.319620+00:00",
+      "step_index": 42,
+      "pose_id": "main12"
+    },
+    {
+      "target_xy": [
+        98.66666666666667,
+        165.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:57.000861+00:00",
+      "step_index": 43,
+      "pose_id": "main12"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:57.586590+00:00",
+      "step_index": 44,
+      "pose_id": "main12"
+    },
+    {
+      "target_xy": [
+        98.66666666666667,
+        164.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:58.732177+00:00",
+      "step_index": 45,
+      "pose_id": "main13"
+    },
+    {
+      "target_xy": [
+        98.33333333333333,
+        164.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:25:59.405086+00:00",
+      "step_index": 46,
+      "pose_id": "main13"
+    },
+    {
+      "target_xy": [
+        98.0,
+        164.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:00.044031+00:00",
+      "step_index": 47,
+      "pose_id": "main13"
+    },
+    {
+      "target_xy": [
+        98.33333333333333,
+        164.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:01.227671+00:00",
+      "step_index": 48,
+      "pose_id": "main14"
+    },
+    {
+      "target_xy": [
+        98.66666666666667,
+        164.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:01.822051+00:00",
+      "step_index": 49,
+      "pose_id": "main14"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:02.405549+00:00",
+      "step_index": 50,
+      "pose_id": "main14"
+    },
+    {
+      "target_xy": [
+        99.33333333333333,
+        164.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:03.559999+00:00",
+      "step_index": 51,
+      "pose_id": "main15"
+    },
+    {
+      "target_xy": [
+        99.66666666666667,
+        164.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:04.238147+00:00",
+      "step_index": 52,
+      "pose_id": "main15"
+    },
+    {
+      "target_xy": [
+        100.0,
+        164.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:04.813122+00:00",
+      "step_index": 53,
+      "pose_id": "main15"
+    },
+    {
+      "target_xy": [
+        99.66666666666667,
+        164.33333333333334
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:05.948245+00:00",
+      "step_index": 54,
+      "pose_id": "main16"
+    },
+    {
+      "target_xy": [
+        99.33333333333333,
+        164.66666666666666
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:06.629453+00:00",
+      "step_index": 55,
+      "pose_id": "main16"
+    },
+    {
+      "target_xy": [
+        99.0,
+        165.0
+      ],
+      "f": 300,
+      "t": "2026-12-03T15:26:07.214230+00:00",
+      "step_index": 56,
+      "pose_id": "main16"
+    }
+  ],
+  "finished_at": "2026-12-03T15:26:08.346471+00:00"
+}

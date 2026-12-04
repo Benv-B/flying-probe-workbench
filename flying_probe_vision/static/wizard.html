@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全局相机 · 连续标定</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/wizard.css">
+  <script defer src="/static/wizard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>全局相机 · 连续标定</h1>
+    <nav aria-label="相关页面">
+      <a href="/global" target="_blank" rel="noopener">全局相机实时画面 ↗</a>
+      <a href="/" target="_top">返回工作台 / 机头控制</a>
+    </nav>
+  </header>
+  <main class="layout">
+    <div class="banner">
+      相机挪动后：<strong>重新拍图识别 → 重新计算</strong>。标签或固定针移动后：<strong>重新采点</strong>。
+      <span>这里记录坐标，不会让机头自动运动。</span>
+    </div>
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+    <section class="visual" aria-label="标定参考图">
+      <div class="section-head">
+        <div>
+          <h2>① 拍图识别</h2>
+          <p>移开机头，让 8 张码完整露出，再拍一张。</p>
+        </div>
+        <button id="btnReference" type="button">重新拍图并识别 8 张码</button>
+      </div>
+      <div id="cameraMonitor" class="monitor" aria-live="polite">正在读取相机状态…</div>
+      <div class="photo-title"><strong>冻结参考图 · 不是实时画面</strong><span id="referenceTime">尚未拍图</span></div>
+      <div id="imageWrap" class="image-wrap">
+        <div id="imageEmpty" class="image-empty">识别后，这里会标出每个标签需要对准的角点。</div>
+        <img id="referenceImage" alt="无遮挡的全局相机参考图，编号和目标角点叠加在图上" draggable="false" hidden>
+        <canvas id="overlay" width="1920" height="1080" aria-label="点击标签可选择采点；选择检查点模式下点击中心十字交点" hidden></canvas>
+      </div>
+      <div class="image-caption"><span><i class="dot orange"></i>橙圈：针尖要对准的黑框角</span><span><i class="dot green"></i>绿色：已记录</span><span><i class="dot blue"></i>蓝色：独立检查点</span></div>
+      <p id="pickHint" class="pick-hint" hidden>请在冻结参考图上点击中心十字的交点。再次点击按钮可取消。</p>
+      <div class="steps-head"><h2>采点顺序</h2><span id="progress">0 / 8 已记录</span></div>
+      <div id="pointButtons" class="point-buttons" role="group" aria-label="选择标定标签"></div>
+      <p class="muted">实际标签编号是 ID 0–7。采点顺序：1 → 2 → 3 → 4 → 5 → 6 → 7 → 0。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>标签</th><th>X</th><th>Y</th><th>状态</th></tr></thead>
+          <tbody id="sampleRows"></tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="controls">
+      <section class="card">
+        <div class="section-head"><h2>② 对准并记录</h2><span id="machineBadge" class="badge">连接中</span></div>
+        <div class="current-point" id="currentPoint">等待标签识别</div>
+        <p id="targetHint">用机头控制页的微动按钮，把针尖对准橙圈标出的黑色外框角。</p>
+        <canvas id="zoom" width="300" height="180" aria-label="当前目标黑框角的放大图"></canvas>
+        <div class="position"><span>X <strong id="machineX">—</strong></span><span>Y <strong id="machineY">—</strong></span><small>控制器当前读数 / mm</small></div>
+        <p id="machineHint" class="muted">正在读取控制器…</p>
+        <button id="btnCapture" class="primary full" type="button" disabled>针尖已对准，记录当前 XY</button>
+        <p class="muted">保持针尖停稳后点击。保存成功会自动选中下一个未采点；无需在聊天中逐个确认。</p>
+        <button id="btnUndo" class="quiet full" type="button" disabled>撤销当前标签的记录</button>
+      </section>
+      <section class="card">
+        <h2>③ 计算标定</h2>
+        <p>采满 8 点后移开机头，<strong>重新拍图识别</strong>，让全部像素位置来自同一张无遮挡图。</p>
+        <label class="check"><input id="fitDistortion" type="checkbox" checked> 同时拟合广角镜头畸变</label>
+        <button id="btnFit" class="full" type="button" disabled>计算并保存标定</button>
+        <div id="fitResult" class="result muted">尚未计算</div>
+      </section>
+      <section class="card">
+        <h2>④ 独立检查</h2>
+        <p>先在参考图中选择中心十字交点，再让针尖对准纸上的同一交点，停稳后检查。</p>
+        <button id="btnChooseCenter" class="full" type="button" aria-pressed="false" disabled>在图上选择中心十字交点</button>
+        <p id="centerHint" class="muted">检查点不参与标定拟合。</p>
+        <button id="btnValidate" class="full" type="button" disabled>针尖已对准交点，检查误差</button>
+        <div id="validationResult" class="result muted">尚未检查</div>
+        <p class="muted">一个检查点通过不代表整个工作区都达到 ±2 mm。还可另选未参与拟合的位置继续检查。</p>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

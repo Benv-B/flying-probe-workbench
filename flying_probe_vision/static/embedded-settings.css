@@ -1,0 +1,14 @@
+.embedded-settings .topbar,
+.embedded-settings .centerToolbar,
+.embedded-settings .actionbar { display: none; }
+.embedded-settings .stage { justify-content: center; }
+.embedded-settings .videoWrap {
+  width: min(100%, calc((100vh - 30px) * var(--ar, 1.7778)));
+}
+.embedded-settings .panel { width: 330px; }
+.embedded-settings .panel > .card { margin-bottom: 12px; }
+@media (max-width: 900px) {
+  .embedded-settings .panel { width: 100%; }
+  .embedded-settings .stage { max-height: 48vh; }
+  .embedded-settings .videoWrap { width: min(100%, calc(43vh * var(--ar, 1.7778))); }
+}
