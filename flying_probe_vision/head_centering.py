@@ -180,7 +180,8 @@ def target_patch(frame, point):
     h, w = frame.shape[:2]
     require(34 <= p[0] < w-34 and 34 <= p[1] < h-34, "目标太靠近画面边缘，请选择距边缘至少 34 像素的位置")
     patch = cv2.getRectSubPix(gray(frame), (51, 51), tuple(map(float, p)))
-    require(float(patch.std()) >= 12, "所选区域缺少清晰纹理，请点击焊点边缘附近的中心")
+    require(float(patch.std()) >= 12, "所点位置周围太空白，相机跟踪不了它。请点有清晰图案的位置；"
+            "目标是很小的针眼时，先在它旁边用笔画几笔，再重新拍图")
     return patch
 
 
