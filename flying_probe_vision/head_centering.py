@@ -174,6 +174,10 @@ def image_shift(before, after, center=None, radius=None):
     return shift, {"features": int(use.sum()), "spread_px": float(np.percentile(residual, 90))}
 
 
+AMBIGUOUS = ("所点位置挪开几个像素看起来还是一样（只有直线、平行线，或旁边有一样的图案），无法精确定位。"
+             "请点有拐角、交叉或端点的位置；针眼旁可以画一个小叉")
+
+
 def target_patch(frame, point):
     # Public request validation stays strict; internal points are NumPy floats.
     p = pair(np.asarray(point).tolist())
@@ -201,7 +205,7 @@ def track_target(previous, current, point, prediction, template):
     ix, iy = loc
     competitors = scores.copy()
     competitors[max(0,iy-4):iy+5, max(0,ix-4):ix+5] = -1
-    require(score-float(competitors.max()) >= 0.025, "附近存在相似焊点，无法唯一确认目标")
+    require(score-float(competitors.max()) >= 0.025, AMBIGUOUS)
     delta = [0.0, 0.0]
     for axis, k in enumerate((ix, iy)):
         length = scores.shape[1-axis]
@@ -247,7 +251,7 @@ def best_match(region, template, minimum, margin, label):
         competitors = scores.copy()
         yy, xx = np.ogrid[:scores.shape[0], :scores.shape[1]]
         competitors[(xx-ix)**2+(yy-iy)**2 <= 36] = -1
-        require(score-float(competitors.max()) >= margin, "附近存在相似焊点，无法唯一确认目标")
+        require(score-float(competitors.max()) >= margin, AMBIGUOUS)
     return float(score), ix, iy, parabola(scores, ix, iy)
 
 
