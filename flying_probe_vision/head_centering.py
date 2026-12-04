@@ -472,7 +472,8 @@ class HeadCentering:
             try:
                 point, _ = self.fiducial.locate(frame, prediction, search=search)
             except ValueError as exc:
-                raise CenterError(str(exc)) from None
+                away = expected-self.origin
+                raise CenterError(f"{exc}（机头在标定起点 X{away[0]:+.1f} Y{away[1]:+.1f} mm 处）") from None
         if point is not None:
             end = time.monotonic()+SETTLE_TIMEOUT
             anchor = previous = frame.copy()

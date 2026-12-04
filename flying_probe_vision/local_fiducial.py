@@ -109,7 +109,13 @@ class LocalFiducial:
         _, score, _, loc = cv2.minMaxLoc(scores)
         ix, iy = loc
         if not math.isfinite(score) or score < 0.82:
-            raise ValueError("标记匹配不足，请检查反光、遮挡或标记移动")
+            # Say how far off the match was and whether the spot is blown out: glare is the usual cause.
+            cx, cy = int(round(p[0])), int(round(p[1]))
+            spot = a[max(0, cy - r):cy + r + 1, max(0, cx - r):cx + r + 1]
+            glare = float((spot >= 250).mean()) if spot.size else 0.0
+            raise ValueError(f"标记匹配不足（相似度 {score:.2f}，需要 0.82）"
+                             + (f"：标记该在的位置有 {glare:.0%} 过曝发白，是反光。请降低曝光或挪开灯，或换一个远离亮斑的标记"
+                                if glare >= 0.05 else "，请检查反光、遮挡或标记移动"))
         competitors = scores.copy()
         yy, xx = np.ogrid[:scores.shape[0], :scores.shape[1]]
         competitors[(xx - ix) ** 2 + (yy - iy) ** 2 <= 5 ** 2] = -1

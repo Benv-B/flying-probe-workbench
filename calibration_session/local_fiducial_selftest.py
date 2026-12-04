@@ -104,6 +104,18 @@ class LocalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fid.locate(a[:200], P)
 
+    def test_a_lost_mark_reports_how_far_off_and_whether_glare_hid_it(self):
+        a = scene()
+        fid = LocalFiducial(a, P)
+        hidden = a.copy()
+        cv2.circle(hidden, (160, 120), 30, 35, -1)  # covered: the mark is simply gone
+        with self.assertRaisesRegex(ValueError, r"相似度 -?\d\.\d\d，需要 0\.82），请检查"):
+            fid.locate(hidden, P, search=24)
+        glare = a.copy()
+        cv2.circle(glare, (160, 120), 30, 255, -1)  # washed out by a reflection
+        with self.assertRaisesRegex(ValueError, "过曝发白"):
+            fid.locate(glare, P, search=24)
+
     def test_still_and_noise(self):
         a = scene()
         self.assertTrue(settle_metric(a, a, P)['stable'])
