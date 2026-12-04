@@ -1,15 +1,15 @@
 /* 飞针测试机视觉调试台 - 深色主题 */
 :root {
-  --bg: #12151a;
-  --bg2: #1a1f27;
-  --bg3: #232a35;
-  --line: #2f3846;
-  --fg: #dfe6ee;
-  --muted: #8794a6;
-  --accent: #3ea6ff;
-  --ok: #3ddc84;
-  --warn: #ffa43a;
-  --bad: #ff5a5a;
+  --bg: #0b0d10;
+  --bg2: #13161b;
+  --bg3: #1b1f26;
+  --line: #262b34;
+  --fg: #eef1f5;
+  --muted: #a7b0be;
+  --accent: #5b9dff;
+  --ok: #3fd69b;
+  --warn: #f2b750;
+  --bad: #ef4f5d;
   --panel-w: 340px;
   --top-h: 44px;
 }

@@ -9,50 +9,72 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-icon" aria-hidden="true">⌖</span><div><h1>飞针工作台</h1><span class="subtle">观察 · 定位 · 运动</span></div></div>
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="M16 2v9M16 21v9M2 16h9M21 16h9"/><circle class="brand-dot" cx="16" cy="16" r="2"/></svg>
+    <div><h1>飞针工作台</h1><span class="subtle">观察 · 定位 · 运动</span></div>
+  </div>
   <div class="connections" aria-label="设备状态"><span id="globalConnection" class="pill">全局相机 …</span><span id="headConnection" class="pill">近焦相机 …</span><span id="motionConnection" class="pill">运动机构 …</span></div>
-  <div class="top-actions"><button id="settingsOpen" class="quiet" type="button">设置与标定</button><button id="emergencyStop" class="danger" type="button">停止 <kbd>Esc</kbd></button></div>
+  <div class="top-actions"><button id="settingsOpen" class="quiet" type="button">设置与标定</button><button id="emergencyStop" class="danger stop" type="button">停止 <kbd>Esc</kbd></button></div>
 </header>
 <main class="workspace">
   <section class="vision-area" aria-label="双相机工作区">
-    <div class="view-toolbar"><div class="segmented" role="group" aria-label="画面布局"><button data-layout="both" aria-pressed="true">双画面</button><button data-layout="global" aria-pressed="false">全局</button><button data-layout="head" aria-pressed="false">近焦</button></div><span class="subtle">默认观察；进入定位模式后，点击才会移动</span></div>
+    <div class="view-toolbar">
+      <div class="segmented" role="group" aria-label="画面布局"><button data-layout="both" aria-pressed="true">双画面</button><button data-layout="global" aria-pressed="false">全局</button><button data-layout="head" aria-pressed="false">近焦</button></div>
+      <div class="work-status"><span class="status-dot" aria-hidden="true"></span><span id="operationMessage" role="status" aria-live="polite">连接设备中…</span></div>
+    </div>
     <div class="camera-grid" id="cameraGrid" data-layout="both">
       <section class="camera-card" id="globalCard" aria-label="全局相机">
-        <div class="camera-heading"><div><span class="eyebrow">01 / 粗定位</span><h2>全局相机</h2></div><div class="camera-actions"><button id="globalCapture" class="primary" type="button" disabled>拍图定位</button><button id="globalLive" type="button" hidden>返回实时</button></div></div>
+        <div class="camera-heading">
+          <div class="camera-title"><span class="step-tag">1</span><div><h2>全局相机</h2><span class="subtle">粗定位 · 拍图后点哪走哪</span></div></div>
+          <div class="camera-actions"><button id="globalLive" type="button" hidden>返回实时</button><button id="globalCapture" class="primary" type="button" disabled>拍图定位</button></div>
+        </div>
         <div class="image-viewport" id="globalViewport" tabindex="0" aria-label="全局画面；拍图定位后可点击移动">
-          <div class="image-layer" id="globalLayer"><img id="globalVideo" src="/stream_global.mjpg" draggable="false" alt="全局相机实时画面"><img id="globalReference" draggable="false" alt="全局定位参考图" hidden><canvas id="globalOverlay"></canvas></div>
+          <div class="image-layer" id="globalLayer"><img id="globalVideo" src="/stream_global.mjpg?preview=1" draggable="false" alt="全局相机实时画面"><img id="globalReference" draggable="false" alt="全局定位参考图" hidden><canvas id="globalOverlay"></canvas></div>
           <span class="image-label" id="globalViewLabel">实时 · 仅观察</span><div class="camera-placeholder" id="globalPlaceholder">连接全局相机…</div>
         </div>
         <div class="camera-foot"><span id="globalHint" role="status">正在检查相机和标定…</span><div class="zoom-controls" role="group" aria-label="全局缩放"><button data-zoom-camera="global" data-zoom="1" aria-pressed="true">1×</button><button data-zoom-camera="global" data-zoom="2" aria-pressed="false">2×</button><button data-zoom-camera="global" data-zoom="4" aria-pressed="false">4×</button></div></div>
       </section>
       <section class="camera-card" id="headCard" aria-label="近焦相机">
-        <div class="camera-heading"><div><span class="eyebrow">02 / 精定位</span><h2>近焦相机 <small>OV9281</small></h2></div><div class="camera-actions"><button id="headCenterMode" class="primary" type="button" disabled>拍图居中</button><button id="headLive" type="button" hidden>返回实时</button></div></div>
+        <div class="camera-heading">
+          <div class="camera-title"><span class="step-tag">2</span><div><h2>近焦相机 <small>OV9281</small></h2><span class="subtle">精定位 · 拍图后点焊盘居中</span></div></div>
+          <div class="camera-actions"><button id="headLive" type="button" hidden>返回实时</button><button id="headCenterMode" class="primary" type="button" disabled>拍图居中</button></div>
+        </div>
         <div class="image-viewport" id="headViewport" tabindex="0" aria-label="近焦画面；标定选点不会移动，居中模式点击会移动">
-          <div class="image-layer" id="headLayer"><img id="headVideo" src="/stream.mjpg" draggable="false" alt="近焦相机实时画面"><img id="headReference" draggable="false" alt="近焦标定或居中参考图" hidden><canvas id="headOverlay"></canvas></div>
+          <div class="image-layer" id="headLayer"><img id="headVideo" src="/stream.mjpg?preview=1" draggable="false" alt="近焦相机实时画面"><img id="headReference" draggable="false" alt="近焦标定或居中参考图" hidden><canvas id="headOverlay"></canvas></div>
           <span class="image-label" id="headViewLabel">实时 · 仅观察</span><div class="camera-placeholder" id="headPlaceholder">连接近焦相机…</div>
         </div>
         <div class="camera-foot"><span id="headHint" role="status">先完成局部标定，再拍图点击焊盘</span><div class="zoom-controls" role="group" aria-label="近焦缩放"><button data-zoom-camera="head" data-zoom="1" aria-pressed="true">1×</button><button data-zoom-camera="head" data-zoom="2" aria-pressed="false">2×</button><button data-zoom-camera="head" data-zoom="4" aria-pressed="false">4×</button></div></div>
       </section>
     </div>
-    <div class="work-status"><span class="status-dot" aria-hidden="true"></span><span id="operationMessage" role="status" aria-live="polite">连接设备中…</span><span class="subtle">居中对准相机中心；针尖偏移尚未标定</span></div>
     <details id="localCalibration" class="calibration-card">
-      <summary><span>近焦局部标定</span><span id="calibrationBadge" class="mini-badge">未准备</span><span class="subtle">首次使用或安装、高度变化后运行</span></summary>
+      <summary><span class="summary-title">近焦局部标定</span><span id="calibrationBadge" class="mini-badge">未准备</span><span id="calibrationInfo" class="subtle"></span><span class="summary-note subtle">只需做一次；相机位置或高度变化后重做</span></summary>
       <div class="calibration-content">
-        <div class="cal-step"><span class="step-number">1</span><div><h3>选取平面标记</h3><p>与焊盘同高、边缘清晰。拍图后点选标记，此步不移动。</p><button id="headSelection" type="button" disabled>拍图选标记</button><label class="small-label">取景半径 <select id="targetRadius"><option value="16">16 px</option><option value="24">24 px</option><option value="32" selected>32 px</option><option value="48">48 px</option><option value="64">64 px</option></select></label><span id="targetSummary" class="subtle">尚未选点</span></div></div>
-        <div class="cal-step"><span class="step-number">2</span><div><h3>自动测量 XY</h3><p>在起点附近约 4 mm 内往返，检查比例、方向和重复性。</p><label class="check-label"><input type="checkbox" id="calibrationClearance">相机和板子已固定，起点周围 50 mm 内可安全移动</label><button id="headPrepare" class="primary" type="button" disabled>自动标定并检查</button></div></div>
-        <div class="cal-step"><span class="step-number">3</span><div><h3>点击焊盘居中</h3><p id="calibrationMessage">标定通过后，点“拍图居中”，再点冻结图上的目标。</p><span id="calibrationMetrics" class="subtle"></span><a id="calibrationReport" hidden download>下载测量报告</a><a href="/static/local_calibration_target.html" target="_blank" rel="noopener">打印平面标记 ↗</a></div></div>
+        <div class="cal-step"><span class="step-number">1</span><div><h3>选一个平面标记</h3><p>与焊盘同高、边缘清晰、靠近画面中央。拍图后点选，这一步不移动。</p><div class="cal-actions"><button id="headSelection" type="button" disabled>拍图选标记</button><label class="small-label">取景半径 <select id="targetRadius"><option value="16">16 px</option><option value="24">24 px</option><option value="32" selected>32 px</option><option value="48">48 px</option><option value="64">64 px</option></select></label></div><span id="targetSummary" class="subtle">尚未选点</span></div></div>
+        <div class="cal-step"><span class="step-number">2</span><div><h3>自动测量</h3><p>在起点周围约 9 mm 内移动，约半分钟，测出比例和方向。结果会保存。</p><label class="check-label"><input type="checkbox" id="calibrationClearance">相机和板子已固定，起点周围 50 mm 内可安全移动</label><div class="cal-actions"><button id="headPrepare" class="primary" type="button" disabled>自动标定</button><button id="headDiagnose" type="button" disabled>重复性测试</button></div></div></div>
+        <div class="cal-step"><span class="step-number">3</span><div><h3>结果</h3><p id="calibrationMessage">标定通过后，点“拍图居中”，再点冻结图上的目标。</p><span id="calibrationMetrics" class="subtle"></span><span id="repeatabilityInfo" class="subtle"></span><div class="cal-links"><a id="calibrationReport" hidden download>下载测量报告</a><a href="/static/local_calibration_target.html" target="_blank" rel="noopener">打印平面标记 ↗</a></div></div></div>
       </div>
     </details>
+    <p class="footnote">默认只观察，进入定位模式后点击才会移动。居中对准的是相机中心，针尖偏移尚未标定。</p>
   </section>
   <aside class="motion-panel" aria-label="运动控制">
     <div class="panel-heading"><h2>运动控制</h2><span id="machineState" class="mini-badge">连接中</span></div>
-    <div class="coordinates"><div><span>X <small>mm</small></span><strong id="machineX">—</strong></div><div><span>Y <small>mm</small></span><strong id="machineY">—</strong></div></div>
+    <div class="coordinates"><div><span>X</span><strong id="machineX">—</strong><small>mm</small></div><div><span>Y</span><strong id="machineY">—</strong><small>mm</small></div></div>
     <div class="machine-actions"><button id="homeButton" type="button" disabled>回零</button><button id="unlockButton" type="button" disabled>解锁</button><span id="homeState" class="subtle">未连接</span></div>
-    <div class="control-section"><h3>微动 <span class="subtle">机器坐标方向</span></h3><div class="step-options" role="group" aria-label="微动步距"><button data-step="0.1">0.1</button><button data-step="0.5">0.5</button><button data-step="1" aria-pressed="true">1</button><button data-step="5">5</button><button data-step="10">10</button><span>mm</span></div><div class="jog-pad"><button data-jog="0,1" aria-label="Y 正向">↑<small>Y+</small></button><button data-jog="-1,0" aria-label="X 负向">←<small>X−</small></button><span id="stepDisplay">1 mm</span><button data-jog="1,0" aria-label="X 正向">→<small>X+</small></button><button data-jog="0,-1" aria-label="Y 负向">↓<small>Y−</small></button></div></div>
-    <form id="moveForm" class="control-section"><h3>移动到坐标</h3><div class="coordinate-inputs"><label>X<input id="moveX" type="number" min="1" max="299" step="0.01" placeholder="mm" required></label><label>Y<input id="moveY" type="number" min="1" max="299" step="0.01" placeholder="mm" required></label></div><button id="moveButton" type="submit" class="wide" disabled>移动</button></form>
+    <div class="control-section">
+      <h3>微动 <span class="subtle">机器坐标方向</span></h3>
+      <div class="step-options" role="group" aria-label="微动步距"><button data-step="0.1">0.1</button><button data-step="0.5">0.5</button><button data-step="1" aria-pressed="true">1</button><button data-step="5">5</button><button data-step="10">10</button><span>mm</span></div>
+      <div class="jog-pad">
+        <button class="jog-up" data-jog="0,1" aria-label="Y 正向"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l7 9H5z"/></svg><small>Y+</small></button>
+        <button class="jog-left" data-jog="-1,0" aria-label="X 负向"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l9-7v14z"/></svg><small>X−</small></button>
+        <span id="stepDisplay">1 mm</span>
+        <button class="jog-right" data-jog="1,0" aria-label="X 正向"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12l-9 7V5z"/></svg><small>X+</small></button>
+        <button class="jog-down" data-jog="0,-1" aria-label="Y 负向"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l-7-9h14z"/></svg><small>Y−</small></button>
+      </div>
+    </div>
+    <form id="moveForm" class="control-section"><h3>移动到坐标</h3><div class="coordinate-inputs"><label>X<input id="moveX" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><label>Y<input id="moveY" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><button id="moveButton" type="submit" class="primary" disabled>移动</button></div></form>
     <div class="control-section"><label class="feed-label" for="moveFeed">移动速度 <span id="feedValue">1500 mm/min</span></label><input id="moveFeed" type="range" min="300" max="6000" step="100" value="1500"></div>
-    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
     <p id="machineMessage" class="panel-note">读取机器状态…</p>
+    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
   </aside>
 </main>
 <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-heading"><h2 id="settingsTitle">设置与标定</h2><div class="top-actions"><button id="settingsStop" class="danger" type="button">停止 <kbd>Esc</kbd></button><button id="settingsClose" type="button" aria-label="关闭设置">关闭 ×</button></div></div><nav class="dialog-tabs" aria-label="设置页面"><button data-settings="head" aria-pressed="true">近焦参数</button><button data-settings="global" aria-pressed="false">全局参数</button><button data-settings="calibrate" aria-pressed="false">全局采点标定</button><a id="settingsExternal" href="/head" target="_blank" rel="noopener">单独打开 ↗</a></nav><iframe id="settingsFrame" title="设备参数与标定" hidden></iframe></dialog>
