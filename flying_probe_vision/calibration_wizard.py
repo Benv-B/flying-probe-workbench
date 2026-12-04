@@ -290,20 +290,24 @@ class CalibrationWizard:
         error = validation.get("error_mm") if isinstance(validation, dict) else None
         if isinstance(error, bool) or not isinstance(error, (int, float)) or not math.isfinite(error) or error < 0:
             error = None
+        refreshable = {sample["id"] for sample in self.data["samples"]} == set(ORDER)
         if self.data.get("camera_changed"):
-            reason = "相机或标签位置已变化，请重新拍图、计算标定并完成独立检查"
+            reason = ("相机位置已变化；标签没动过的话，露出 8 张码后点“重新识别标定码”" if refreshable
+                      else "相机或标签位置已变化，请重新拍图、计算标定并完成独立检查")
         elif not self._fit_valid():
-            reason = "当前没有有效标定，请先完成标定向导"
+            reason = ("当前没有有效标定；露出 8 张码后点“重新识别标定码”" if refreshable
+                      else "当前没有有效标定，请先完成标定向导")
         elif error is None:
             reason = "尚未完成当前标定的独立误差检查"
         elif error > 2.0:
-            reason = "独立检查误差超过 2 mm，请重新检查标定"
+            reason = ("8 张码的拟合误差超过 2 mm，请检查标签是否被遮挡或移动过" if validation.get("method") == "tag_residual"
+                      else "独立检查误差超过 2 mm，请重新检查标定")
         elif self._monitor_status.get("status") != "stable":
             reason = self._monitor_status.get("message") or "暂时无法确认相机位置，请露出至少三个标签"
         else:
             reason = ""
         return {"ready": not bool(reason), "reason": reason, "revision": self.data["revision"],
-                "resolution": self._resolution(), "validation_mm": error,
+                "resolution": self._resolution(), "validation_mm": error, "refreshable": refreshable,
                 "camera_monitor": copy.deepcopy(self._monitor_status)}
 
     def mapping_state(self):
@@ -535,8 +539,27 @@ class CalibrationWizard:
             data = copy.deepcopy(self.data)
             data["fit"] = copy.deepcopy(self.gs.cal.info(*reference["resolution"]))
             data["fit"]["fitted_at"] = _now()
+            data["fit_distortion"] = fit_distortion
             data["installed_fingerprint"] = self._fingerprint()
             data["validation"] = None
+            return self._commit(data)
+
+    def refresh(self):
+        """The camera moved, the tags did not: re-detect them and refit from their saved machine XY.
+
+        Nothing is jogged. The manual centre check was about the tag coordinates, which have not
+        changed, so the largest fit residual over the eight tags stands in for it.
+        """
+        with self.lock:
+            self._ensure_loaded()
+            if {sample["id"] for sample in self.data["samples"]} != set(ORDER):
+                raise WizardError("还没有全部八个标签的机械坐标，请先在“全局标定”里采点", 409)
+            self._check_camera(force=True)  # latch a pending change now, so the revision below stays current
+            self.reference(self.data["revision"])
+            self.fit(self.data["revision"], self.data.get("fit_distortion", True))
+            data = copy.deepcopy(self.data)
+            data["validation"] = {"method": "tag_residual", "error_mm": data["fit"]["max_err_mm"],
+                                  "checked_at": _now()}
             return self._commit(data)
 
     def center(self, px, revision):
@@ -644,6 +667,11 @@ def make_blueprint(gs, state_path=None, reference_path=None, motion_reader=None)
     def fit_route():
         data = body()
         return jsonify(wizard.fit(data.get("revision"), data.get("fit_distortion", True)))
+
+    @bp.post("/api/global/wizard/refresh")
+    def refresh_route():
+        body()
+        return jsonify(wizard.refresh())
 
     @bp.post("/api/global/wizard/center")
     def center_route():

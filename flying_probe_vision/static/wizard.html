@@ -66,6 +66,8 @@
         <p>采满 8 点后移开机头，<strong>重新拍图识别</strong>，让全部像素位置来自同一张无遮挡图。</p>
         <label class="check"><input id="fitDistortion" type="checkbox" checked> 同时拟合广角镜头畸变</label>
         <button id="btnFit" class="full" type="button" disabled>计算并保存标定</button>
+        <button id="btnRefresh" class="quiet full" type="button" disabled>只是相机动过：一键重新识别并计算</button>
+        <p class="muted">标签没动过时用这个：沿用已保存的 8 个机械坐标，不用再对针，也不用做下面的检查。</p>
         <div id="fitResult" class="result muted">尚未计算</div>
       </section>
       <section class="card">

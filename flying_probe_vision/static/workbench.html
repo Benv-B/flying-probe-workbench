@@ -26,7 +26,7 @@
       <section class="camera-card" id="globalCard" aria-label="全局相机">
         <div class="camera-heading">
           <div class="camera-title"><span class="step-tag">1</span><div><h2>全局相机</h2><span class="subtle">粗定位 · 拍图后点哪走哪</span></div></div>
-          <div class="camera-actions"><button id="globalLive" type="button" hidden>返回实时</button><button id="globalCapture" class="primary" type="button" disabled>拍图定位</button></div>
+          <div class="camera-actions"><button id="globalLive" type="button" hidden>返回实时</button><button id="globalRefresh" type="button" hidden>重新识别标定码</button><button id="globalCapture" class="primary" type="button" disabled>拍图定位</button></div>
         </div>
         <div class="image-viewport" id="globalViewport" tabindex="0" aria-label="全局画面；拍图定位后可点击移动">
           <div class="image-layer" id="globalLayer"><img id="globalVideo" src="/stream_global.mjpg?preview=1" draggable="false" alt="全局相机实时画面"><img id="globalReference" draggable="false" alt="全局定位参考图" hidden><canvas id="globalOverlay"></canvas></div>

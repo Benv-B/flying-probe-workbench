@@ -145,4 +145,11 @@ test('tip offset controls exist and call the head centring actions', () => {
   for (const action of ['tip_mark', 'tip_view', 'tip_go', 'tip_record', 'tip_reset']) assert.match(js, new RegExp("headAction\\('" + action + "'"));
   assert.match(js, /headAction\('tip_view', body\)/);
 });
+test('a moved global camera can be recalibrated from the page without jogging', () => {
+  const dir = path.join(__dirname, '../flying_probe_vision/static');
+  assert.match(fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8'), /id="globalRefresh"[^>]*hidden/);
+  const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
+  assert.match(js, /request\('\/api\/global\/wizard\/refresh', 'POST'/);
+  assert.match(js, /mapping\.refreshable/);
+});
 console.log(`${passed}/${passed} workbench UI checks passed; no hardware commands sent.`);

@@ -178,6 +178,40 @@ class MappingTests(unittest.TestCase):
         self.assertIsNone(self.station.cal.data)
         self.assertEqual(self.wizard.data["samples"], samples)
 
+    def test_refresh_after_a_camera_move_needs_no_jogging_or_manual_check(self):
+        samples = copy.deepcopy(self.wizard.data["samples"])
+        state = self.client.get(BASE + "/mapping-state").get_json()
+        self.assertTrue(state["refreshable"])
+        # The camera is nudged: every tag lands 12 px to the right, the tags themselves stay put.
+        shift = np.float32([[1, 0, 12], [0, 1, 0]])
+        self.station.frame = cv2.warpAffine(self.station.frame, shift, (WIDTH, HEIGHT), borderValue=(255, 255, 255))
+        self.wizard._monitor_time = 0  # the camera check runs at most every 2 s
+        state = self.client.get(BASE + "/mapping-state").get_json()
+        self.assertFalse(state["ready"])
+        self.assertIn("重新识别标定码", state["reason"])
+        response = self.client.post(BASE + "/refresh", json={})
+        self.assertEqual(response.status_code, 200, response.get_json())
+        refreshed = response.get_json()
+        self.assertEqual(refreshed["validation"]["method"], "tag_residual")
+        self.assertLess(refreshed["validation"]["error_mm"], 0.2)
+        self.assertEqual(self.wizard.data["samples"], samples)
+        state = self.client.get(BASE + "/mapping-state").get_json()
+        self.assertTrue(state["ready"], state)
+        # The same physical spot is now 12 px further right in the image.
+        self.revision = state["revision"]
+        np.testing.assert_allclose(self.map(px=[422, 300])["xy"], self.truth.px2mm([[410, 300]])[0], atol=0.2)
+
+    def test_refresh_refuses_without_all_tag_coordinates_or_with_a_hidden_tag(self):
+        self.station.frame = generated_frame(range(7))
+        response = self.client.post(BASE + "/refresh", json={})
+        self.assertEqual(response.status_code, 400, response.get_json())
+        self.assertIn("未识别到标签", response.get_json()["error"])
+        self.station.frame = generated_frame()
+        self.wizard.data["samples"] = self.wizard.data["samples"][:7]
+        response = self.client.post(BASE + "/refresh", json={})
+        self.assertEqual(response.status_code, 409, response.get_json())
+        self.assertFalse(self.client.get(BASE + "/mapping-state").get_json()["refreshable"])
+
     def test_actual_camera_resolution_change_rejected(self):
         self.station.cam.width = WIDTH // 2
         self.map(409)

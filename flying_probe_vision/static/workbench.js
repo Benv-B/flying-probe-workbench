@@ -229,6 +229,20 @@
     } catch (e) { if (operation === S.operation) message(e.message || '参考图加载失败，请重新拍图', true); }
     finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
+  // The camera moved but the tags did not: refit from the saved tag coordinates, no jogging.
+  async function refreshGlobal() {
+    if (busy() || !cameraFresh('global')) return;
+    observeAll(); const operation = ++S.operation;
+    S.pending = 'global:refresh'; S.epoch++; render();
+    try {
+      const d = await request('/api/global/wizard/refresh', 'POST', {}, {}, 8000);
+      if (operation !== S.operation) return;
+      S.bridgeAt = 0;
+      const error = d.validation && d.validation.error_mm;
+      message('已按保存的标签坐标重新标定' + (Number.isFinite(error) ? '，8 张码最大拟合误差 ' + error.toFixed(2) + ' mm。' : '。'), error > 2);
+    } catch (e) { if (operation === S.operation) message(e.rejected ? e.message : '重新识别未完成，请重试', true); }
+    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
+  }
   function cameraIndicator(name, label) {
     const c = S.cameras[name], ready = cameraFresh(name);
     const node = $(name + 'Connection'); node.textContent = label + (ready ? ' 在线' : ' 离线');
@@ -261,6 +275,8 @@
     const globalFrozen = S.globalMode === 'target' && !!S.globalRef && !S.pending;
     $('globalReference').hidden = !globalFrozen; $('globalVideo').hidden = globalFrozen;
     $('globalCapture').disabled = !canCaptureGlobal(); $('globalLive').hidden = !globalFrozen;
+    $('globalRefresh').hidden = !(mapping && !mapping.ready && mapping.refreshable);
+    $('globalRefresh').disabled = active || !cameraFresh('global');
     $('globalViewLabel').textContent = globalFrozen ? '冻结图 · 点击移动' : '实时 · 仅观察';
     $('globalViewport').classList.toggle('armed', canClickGlobal());
     $('globalHint').textContent = globalFrozen ? '点击目标会移动；拖动仅查看。' : !cameraFresh('global') ? '等待全局相机连接' : !mapping || !mapping.ready ? ((mapping && mapping.reason) || '正在检查全局标定') : !connectedReady() ? '机器就绪并回零后可拍图定位' : '全局标定可用 · 拍图后点击粗定位';
@@ -397,6 +413,7 @@
     requestAnimationFrame(() => { ['head', 'global'].forEach(transform); drawOverlays(); });
   }));
   $('globalCapture').addEventListener('click', captureGlobal);
+  $('globalRefresh').addEventListener('click', refreshGlobal);
   $('globalLive').addEventListener('click', () => { S.globalMode = 'observe'; S.globalRef = null; S.globalGeneration++; render(); });
   $('headLive').addEventListener('click', () => { if (busy()) return; S.headMode = 'observe'; resetHeadImage(); render(); });
   $('headCenterMode').addEventListener('click', () => { if (!readyManual() || !S.head || !S.head.prepared) return; S.headMode = 'center'; resetHeadImage(); headAction('capture'); });

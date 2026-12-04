@@ -165,7 +165,9 @@
       : '检查点不参与标定拟合。';
     const v = state.validation;
     $('validationResult').className = 'result ' + (!v ? 'muted' : v.error_mm <= 2 ? 'good' : 'warn');
-    $('validationResult').textContent = v
+    $('validationResult').textContent = v && v.method === 'tag_residual'
+      ? `自动检查：8 张码最大拟合误差 ${format(v.error_mm, 3)} mm${v.error_mm <= 2 ? '（≤ 2 mm）' : '（超过 2 mm）'}\n沿用已保存的标签坐标，未重新对针。`
+      : v
       ? `此点误差 ${format(v.error_mm, 3)} mm${v.error_mm <= 2 ? '（≤ 2 mm）' : '（超过 2 mm）'}\n预测 XY：${pair(v.predicted_xy) ? v.predicted_xy.map(n => format(n)).join(', ') : '—'}\n实际 XY：${pair(v.actual_xy) ? v.actual_xy.map(n => format(n)).join(', ') : '—'}`
       : '尚未检查';
     renderMachine(); renderButtons(); draw();
@@ -200,6 +202,7 @@
       : outOfOrder && nextId() !== undefined ? `请先记录 ID ${nextId()}`
       : `针尖已对准 ID ${selected === null ? '—' : selected}，记录当前 XY`;
     $('btnUndo').disabled = busy || !sample(selected);
+    $('btnRefresh').disabled = busy || !state || !complete();
     $('btnFit').disabled = busy || !ref || !complete() || changed() || !resolutionMatches() || state.reference_after_samples === false;
     $('btnFit').textContent = complete() && state.reference_after_samples === false
       ? '请先移开机头，重新拍图识别' : '计算并保存标定';
@@ -293,6 +296,7 @@
     if (!sample(id) || !confirm(`撤销 ID ${id} 的机器坐标记录？现有标定会失效，其他点保留。`)) return;
     mutate('/undo', {id}, `ID ${id} 已撤销，请重新对准后记录。`);
   });
+  $('btnRefresh').addEventListener('click', () => { pickingCenter = false; mutate('/refresh', {}, '已按保存的 8 个机械坐标重新标定，无需再对针。'); });
   $('btnFit').addEventListener('click', () => mutate('/fit', {fit_distortion: $('fitDistortion').checked}, '标定已保存。请继续选择中心十字并做独立检查。'));
   $('btnChooseCenter').addEventListener('click', () => {
     pickingCenter = !pickingCenter;
