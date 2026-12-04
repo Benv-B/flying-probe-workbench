@@ -101,7 +101,15 @@ class Workbench:
             self._keys(data, ("dx", "dy", "f"), ("dx", "dy"))
             delta = [self._number(data["dx"], "X 增量"), self._number(data["dy"], "Y 增量")]
             require(all(abs(v) <= 50 for v in delta) and any(v != 0 for v in delta), "微动量应为非零且每轴不超过 50 mm", 400)
-            target = [float(xy[i])+delta[i] for i in range(2)]
+            lo_x, hi_x, lo_y, hi_y = self._limits(status)
+            target = []
+            for i, (lo, hi) in enumerate(((lo_x, hi_x), (lo_y, hi_y))):
+                current, wanted = float(xy[i]), float(xy[i])+delta[i]
+                # Homing leaves the head at (0, 300), 1 mm outside the range on both axes.
+                # From there an axis that stays put or moves inwards goes to the nearest
+                # limit; an outward jog is still rejected below.
+                inward = (current < lo and delta[i] >= 0) or (current > hi and delta[i] <= 0)
+                target.append(min(max(wanted, lo), hi) if inward else wanted)
             self._within(target, status)
             # Absolute dispatch avoids the old service's hidden cmd_pos baseline
             # and its silent clamping of an out-of-bounds nudge.

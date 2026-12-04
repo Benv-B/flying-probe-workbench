@@ -169,6 +169,16 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(self.motion.posts, [("/api/move", {"x": 151.5, "y": 149.5, "f": 300., **GUARD})])
 
+    def test_09b_nudge_from_home_position_moves_into_range(self):
+        # Homing ends at (0, 300), outside the 1-299 range on both axes.
+        self.motion.state.update(x=0., y=300.)
+        self.assertEqual(self.post("nudge", {"dx": 1, "dy": 0, "f": 300}).status_code, 200)
+        self.assertEqual(self.post("nudge", {"dx": 0, "dy": -.5, "f": 300}).status_code, 200)
+        self.assertEqual(self.motion.posts, [("/api/move", {"x": 1., "y": 299., "f": 300., **GUARD})]*2)
+        for outward in ({"dx": -1, "dy": 0}, {"dx": 0, "dy": 1}):
+            self.assertEqual(self.post("nudge", outward).status_code, 400)
+        self.assertEqual(len(self.motion.posts), 2)
+
     def test_10_nudge_limits_and_machine_bounds_enforced(self):
         for data in ({"dx": 51, "dy": 0}, {"dx": 0, "dy": 0}, {"dx": True, "dy": 0}):
             self.assertEqual(self.post("nudge", data).status_code, 400)
