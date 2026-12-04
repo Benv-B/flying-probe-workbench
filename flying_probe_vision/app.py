@@ -48,31 +48,42 @@ class ViewPipeline(threading.Thread):
         self.jpegs = cameras.FrameHub()
         self.meter = cameras.RateMeter()
         self.result = vision.empty_result()
+        self.preview_jpegs = cameras.FrameHub()
         self._clients = 0
+        self._preview_clients = 0
         self._clock = threading.Lock()
 
-    def client(self, delta):
+    def client(self, delta, preview=False):
         with self._clock:
-            self._clients += delta
+            if preview:
+                self._preview_clients += delta
+            else:
+                self._clients += delta
 
     def reset_result(self):
         self.result = vision.empty_result()
 
     def run(self):
-        last_seq, last_out, last_size = 0, 0.0, None
+        last_seq, last_out, last_preview, last_size = 0, 0.0, 0.0, None
         while True:
             seq, frame = self.cam.hub.wait(last_seq, 0.5)
             if frame is None or seq == last_seq:
                 continue
             last_seq = seq
-            if self._clients <= 0:  # nobody watching: don't burn CPU
+            full, small = self._clients > 0, self._preview_clients > 0
+            if not (full or small):  # nobody watching: don't burn CPU
                 self.meter.reset()
                 continue
             st = settings.snapshot()
             now = time.monotonic()
-            if now - last_out < 0.9 / st["stream"]["max_fps"]:
+            want_full = full and now - last_out >= 0.9 / st["stream"]["max_fps"]
+            want_small = small and now - last_preview >= 0.9 / globalcam.PREVIEW_FPS
+            if not (want_full or want_small):
                 continue
-            last_out = now
+            if want_full:
+                last_out = now
+            if want_small:
+                last_preview = now
             h, w = frame.shape[:2]
             if last_size != (w, h):
                 last_size = (w, h)
@@ -90,12 +101,16 @@ class ViewPipeline(threading.Thread):
                                           {"fps_cam": self.cam.meter.fps, "fps_view": self.meter.fps})
                 else:
                     out = frame
-                ok, buf = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, st["stream"]["quality"]])
+                ok, buf = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, st["stream"]["quality"]]) if want_full else (False, None)
+                small_jpg = globalcam.encode_preview(out) if want_small else None  # overlays are already drawn
             except Exception as e:  # a bad frame/setting must not kill the stream
                 print(f"[view] frame error: {e!r}", file=sys.stderr)
                 continue
             if ok:
                 self.jpegs.put(buf.tobytes())
+            if small_jpg:
+                self.preview_jpegs.put(small_jpg)
+            if ok or small_jpg:
                 self.meter.tick()
 
 
@@ -166,18 +181,21 @@ def calibration_page():
 
 @app.get("/stream.mjpg")
 def stream():
+    preview = request.args.get("preview") == "1"
+
     def gen():
-        pipe.client(+1)
+        pipe.client(+1, preview)
+        hub = pipe.preview_jpegs if preview else pipe.jpegs
         seq = 0
         try:
             while True:
-                seq, jpg = pipe.jpegs.wait(seq, 2.0)
+                seq, jpg = hub.wait(seq, 2.0)
                 if jpg is None:
                     continue
                 yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode()
                        + b"\r\n\r\n" + jpg + b"\r\n")
         finally:
-            pipe.client(-1)
+            pipe.client(-1, preview)
 
     resp = Response(gen(), mimetype="multipart/x-mixed-replace; boundary=frame")
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"

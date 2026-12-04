@@ -25,6 +25,17 @@ LIVE_INTERVAL = 0.2     # s between live localisations (~5 Hz)
 LIVE_IDLE_S = 5.0       # live mode pauses when no browser has polled the state for this long
 
 
+PREVIEW_FPS, PREVIEW_QUALITY = 12, 65  # ?preview=1 streams: half size, lower quality, capped rate
+
+
+def encode_preview(frame):
+    """Half-size JPEG for the workbench live views; returns bytes or None."""
+    h, w = frame.shape[:2]
+    small = cv2.resize(frame, (max(1, w // 2), max(1, h // 2)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, PREVIEW_QUALITY])
+    return buf.tobytes() if ok else None
+
+
 class Unavailable(RuntimeError):
     """Camera missing / not ready: reported to the client as HTTP 503."""
 
@@ -232,7 +243,9 @@ class GlobalStation:
         self._det = self._result = None
         self._result_t, self._result_size = 0.0, None
         self.jpegs, self.meter = FrameHub(), RateMeter()
-        self._clients, self._last_poll = 0, 0.0
+        self.preview_jpegs = FrameHub()
+        self._clients, self._preview_clients, self._last_poll = 0, 0, 0.0
+        self._client_lock = threading.Lock()
         self._load_settings()
         self._load_background()
         self.thread = threading.Thread(target=self._run, daemon=True, name="global-view")
@@ -244,8 +257,12 @@ class GlobalStation:
     def start(self):
         self.thread.start()
 
-    def client(self, delta):
-        self._clients += delta
+    def client(self, delta, preview=False):
+        with self._client_lock:
+            if preview:
+                self._preview_clients += delta
+            else:
+                self._clients += delta
 
     # ---- persistence
     def _load_settings(self):
@@ -504,7 +521,7 @@ class GlobalStation:
 
     # ---- view thread
     def _run(self):
-        last_seq, last_out, last_live = 0, 0.0, 0.0
+        last_seq, last_out, last_preview, last_live = 0, 0.0, 0.0, 0.0
         while True:
             seq, frame = self.cam.hub.wait(last_seq, 0.5)
             if frame is None or seq == last_seq:
@@ -516,12 +533,18 @@ class GlobalStation:
                 if st["locate"]["live"] and now - self._last_poll < LIVE_IDLE_S and now - last_live >= LIVE_INTERVAL:
                     last_live = now
                     self._locate_frame(frame)
-                if self._clients <= 0:
+                full, small = self._clients > 0, self._preview_clients > 0
+                if not (full or small):
                     self.meter.reset()
                     continue
-                if now - last_out < 0.9 / st["stream"]["max_fps"]:
+                want_full = full and now - last_out >= 0.9 / st["stream"]["max_fps"]
+                want_small = small and now - last_preview >= 0.9 / PREVIEW_FPS
+                if not (want_full or want_small):
                     continue
-                last_out = now
+                if want_full:
+                    last_out = now
+                if want_small:
+                    last_preview = now
                 h, w = frame.shape[:2]
                 with self.lock:
                     res = self._result if self._result_size == (w, h) else None
@@ -533,9 +556,13 @@ class GlobalStation:
                                 {"fps_cam": self.cam.meter.fps, "fps_view": self.meter.fps})
                 else:
                     out = frame
-                ok, buf = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, st["stream"]["quality"]])
+                ok, buf = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, st["stream"]["quality"]]) if want_full else (False, None)
+                small_jpg = encode_preview(out) if want_small else None  # overlays are already drawn
                 if ok:
                     self.jpegs.put(buf.tobytes())
+                if small_jpg:
+                    self.preview_jpegs.put(small_jpg)
+                if ok or small_jpg:
                     self.meter.tick()
             except Exception as e:  # one bad frame must not stop the view
                 print(f"[global] view error: {e!r}")
@@ -566,19 +593,21 @@ def make_blueprint(gs):
     @bp.get("/stream_global.mjpg")
     def stream():
         wait_text = placeholder_jpeg("NO GLOBAL CAMERA" if not gs.present else "WAITING FOR CAMERA")
+        preview = request.args.get("preview") == "1"
 
         def gen():
-            gs.client(+1)
+            gs.client(+1, preview)
+            hub = gs.preview_jpegs if preview else gs.jpegs
             seq = 0
             try:
                 while True:
-                    seq, jpg = gs.jpegs.wait(seq, 2.0)
+                    seq, jpg = hub.wait(seq, 2.0)
                     if jpg is None:
                         jpg = wait_text  # keeps the connection alive and lets us notice a closed browser
                     yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode()
                            + b"\r\n\r\n" + jpg + b"\r\n")
             finally:
-                gs.client(-1)
+                gs.client(-1, preview)
 
         resp = Response(gen(), mimetype="multipart/x-mixed-replace; boundary=frame")
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
