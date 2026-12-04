@@ -128,14 +128,18 @@ class Workbench:
         raise CenterError("未知操作", 404)
 
     def _invalidate(self):
+        # A manual move drops the frozen image, but the calibrated matrix stays valid:
+        # it only depends on the camera, and the next capture re-anchors to the new position.
         c = self.controller
         c.reference = c.reference_xy = c.fiducial = None
         c.fiducial_point = c.tracking_xy = c.settle_point = None
         c.reference_time = 0
-        c.j = c.m = None
-        c.update(prepared=False, reference_id=None, reference_url=None, reference_purpose=None,
+        active = c.m is not None
+        c.update(prepared=active, reference_id=None, reference_url=None, reference_purpose=None,
                  reference_expires_at=None, calibration_target=None, target_px=None, error_px=None,
-                 phase="idle", message="机器已执行手动操作，请重新拍图选择局部标记并标定。")
+                 phase="idle",
+                 message="机器已手动移动；标定仍然有效，请重新拍图后再点击焊盘。" if active
+                 else "机器已执行手动操作，请重新拍图选择局部标记并标定。")
 
     def action(self, action, data):
         require(action in ("home", "unlock", "nudge", "move", "global_move", "stop"), "未知操作", 404)

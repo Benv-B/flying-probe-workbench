@@ -13,6 +13,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+
 parser = argparse.ArgumentParser(add_help=False)
 parser.add_argument("--module-dir")
 options, rest = parser.parse_known_args()
@@ -150,19 +152,47 @@ class BridgeTests(unittest.TestCase):
     def test_08_move_invalidates_frozen_reference_before_dispatch(self):
         self.head.reference = object()
         self.head.fiducial = object()
-        self.head.j = self.head.m = object()
-        self.head.update(prepared=True, reference_id="old", reference_url="old", reference_purpose="centering")
+        self.head.update(prepared=False, reference_id="old", reference_url="old", reference_purpose="centering")
         def assert_invalid(path, body):
             self.assertIsNone(self.head.reference)
+            self.assertIsNone(self.head.fiducial)
             self.assertIsNone(self.head.m)
             self.assertFalse(self.head.state["prepared"])
             self.assertIsNone(self.head.state["reference_id"])
+            self.assertEqual(self.head.state["phase"], "idle")
             self.assertTrue(self.head.state["busy"])
         self.motion.on_post = assert_invalid
         response = self.post("move", {"x": 151, "y": 152, "f": 900})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.motion.posts, [("/api/move", {"x": 151., "y": 152., "f": 900., **GUARD})])
         self.assertFalse(self.head.state["busy"])
+
+    def test_08b_manual_move_keeps_the_calibrated_matrix(self):
+        j = np.asarray([[2.0, -19.0], [-21.0, -1.5]])
+        self.head.reference = object()
+        self.head.fiducial = object()
+        self.head.j, self.head.m = j, -np.linalg.inv(j)
+        self.head.update(prepared=True, reference_id="old", reference_url="old", reference_purpose="centering",
+                         calibration={"source": "saved"})
+        seen = []
+        self.motion.on_post = lambda path, body: seen.append((self.head.state["prepared"], self.head.m is not None,
+                                                              self.head.reference))
+        for action, data in (("move", {"x": 151, "y": 152}), ("nudge", {"dx": 1, "dy": 0}), ("home", {}),
+                             ("global_move", {"px": [200, 300], "resolution": [1920, 1080], "revision": 7})):
+            with self.subTest(action=action):
+                self.head.reference = object()
+                self.assertEqual(self.post(action, data).status_code, 200)
+        self.assertEqual(seen, [(True, True, None)] * 4)
+        state = self.head.state
+        self.assertTrue(state["prepared"])
+        np.testing.assert_array_equal(self.head.j, j)
+        np.testing.assert_allclose(self.head.m @ j, -np.eye(2), atol=1e-12)
+        self.assertEqual(state["calibration"], {"source": "saved"})
+        self.assertIsNone(state["reference_id"])
+        self.assertIsNone(self.head.reference)
+        self.assertIsNone(self.head.fiducial)
+        self.assertEqual(state["phase"], "idle")
+        self.assertIn("标定仍然有效", state["message"])
 
     def test_09_nudge_uses_checked_absolute_target(self):
         result = self.post("nudge", {"dx": 1.5, "dy": -.5, "f": 300})
