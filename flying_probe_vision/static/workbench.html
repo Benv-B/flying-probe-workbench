@@ -62,6 +62,14 @@
         <div class="cal-step"><span class="step-number">3</span><div><h3>记录</h3><p>居中成功后记录本次。换两个位置各重复一遍，取平均。</p><div class="cal-actions"><button id="tipRecord" class="primary" type="button" disabled>记录本次</button><button id="tipReset" type="button" disabled>清空重做</button></div><span id="tipSamples" class="subtle"></span></div></div>
       </div>
     </details>
+    <details id="needleLimits" class="calibration-card">
+      <summary><span class="summary-title">针 Z 限位</span><span id="needleBadge" class="mini-badge">未设置</span><span id="needleLimitInfo" class="subtle"></span><span class="summary-note subtle">针或下针机构动过后重做</span></summary>
+      <div class="calibration-content">
+        <div class="cal-step"><span class="step-number">1</span><div><h3>上限</h3><p>用右侧“抬针”把针抬到允许的最高处，再点下面的按钮。之后抬针不会超过这里。</p><div class="cal-actions"><button data-needle-set="top" type="button" disabled>设为当前位置</button></div><span id="needleTop" class="subtle">未设置</span></div></div>
+        <div class="cal-step"><span class="step-number">2</span><div><h3>底板</h3><p>不放 PCB，用小步距把针降到刚碰到底板。这是针能到的最低处。</p><div class="cal-actions"><button data-needle-set="floor" type="button" disabled>设为当前位置</button></div><span id="needleFloor" class="subtle">未设置</span></div></div>
+        <div class="cal-step"><span class="step-number">3</span><div><h3>PCB 面</h3><p>先抬针，放上 PCB，再用小步距降到刚碰到板面。平时下针停在这里；换了厚度不同的板要重设。</p><div class="cal-actions"><button data-needle-set="pcb" type="button" disabled>设为当前位置</button><button id="needleClear" type="button" disabled>清除全部限位</button></div><span id="needlePcb" class="subtle">未设置</span></div></div>
+      </div>
+    </details>
     <p class="footnote">默认只观察，进入定位模式后点击才会移动。居中对准的是相机中心；要让针尖落到同一点，再点右侧“针尖到相机中心”。</p>
   </section>
   <aside class="motion-panel" aria-label="运动控制">
@@ -79,6 +87,12 @@
         <button class="jog-down" data-jog="0,-1" aria-label="Y 负向"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l-7-9h14z"/></svg><small>Y−</small></button>
       </div>
     </div>
+    <div class="control-section">
+      <h3>针 Z <span id="needleInfo" class="subtle">舵机</span></h3>
+      <div class="step-options" role="group" aria-label="针的步距"><button data-needle-step="0.1">0.1</button><button data-needle-step="0.5">0.5</button><button data-needle-step="1" aria-pressed="true">1</button><button data-needle-step="5">5</button><button data-needle-step="10">10</button><span>mm</span></div>
+      <div class="tip-actions"><button id="needleUp" type="button" disabled>▲ 抬针</button><button id="needleDown" type="button" disabled>▼ 下针</button></div>
+      <div class="needle-stop"><span class="subtle">下针停在</span><div class="segmented" role="group" aria-label="下针停在哪个限位"><button data-needle-lower="pcb" aria-pressed="true" disabled>PCB 面</button><button data-needle-lower="floor" aria-pressed="false" disabled>底板</button></div></div>
+    </div>
     <form id="moveForm" class="control-section"><h3>移动到坐标</h3><div class="coordinate-inputs"><label>X<input id="moveX" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><label>Y<input id="moveY" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><button id="moveButton" type="submit" class="primary" disabled>移动</button></div></form>
     <div class="control-section"><label class="feed-label" for="moveFeed">移动速度 <span id="feedValue">1500 mm/min</span></label><input id="moveFeed" type="range" min="300" max="6000" step="100" value="1500"></div>
     <div class="control-section">
@@ -86,7 +100,7 @@
       <div class="tip-actions"><button id="tipView" type="button" disabled>相机看针尖处</button><button id="tipGo" type="button" disabled>针尖到相机中心</button></div>
     </div>
     <p id="machineMessage" class="panel-note">读取机器状态…</p>
-    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="tipCalibrationOpen" type="button" class="text-button">针尖标定 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
+    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="tipCalibrationOpen" type="button" class="text-button">针尖标定 <span>↗</span></button><button id="needleLimitsOpen" type="button" class="text-button">针限位 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
   </aside>
 </main>
 <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-heading"><h2 id="settingsTitle">设置与标定</h2><div class="top-actions"><button id="settingsStop" class="danger" type="button">停止 <kbd>Esc</kbd></button><button id="settingsClose" type="button" aria-label="关闭设置">关闭 ×</button></div></div><nav class="dialog-tabs" aria-label="设置页面"><button data-settings="head" aria-pressed="true">近焦参数</button><button data-settings="global" aria-pressed="false">全局参数</button><button data-settings="calibrate" aria-pressed="false">全局采点标定</button><a id="settingsExternal" href="/head" target="_blank" rel="noopener">单独打开 ↗</a></nav><iframe id="settingsFrame" title="设备参数与标定" hidden></iframe></dialog>

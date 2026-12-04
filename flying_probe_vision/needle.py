@@ -1,0 +1,139 @@
+"""Needle (Z) servo, driven through the rack.py command line in ~/servo_control.
+
+Each move runs `rack.py move <mm> --delay 0`, the command already proven by hand.
+There is no touch sensor yet: the three limits are servo positions taught by hand
+(top of travel, needle on the PCB, needle on the base plate) and kept in a file.
+"""
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import threading
+import time
+
+from head_centering import CenterError, require
+
+RACK_DIR = Path(os.environ.get("RACK_DIR", "~/servo_control")).expanduser()
+LIMITS_FILE = Path(__file__).parent / "run" / "needle_limits.json"
+UP_SIGN = -1  # rack.py: a negative distance raises the needle
+COUNTS_PER_MM = 4096 / (math.pi * 24)  # until a move reports its own ratio: 24 mm pinion, 4096 counts a turn
+MAX_STEP_MM = 10.0
+AT_LIMIT_COUNTS = 2  # the servo settles within a count or two
+FRESH_S = 15.0  # a position older than this is read again before it is trusted
+TIMEOUT = 20.0
+NAMES = {"top": "上限", "pcb": "PCB 面", "floor": "底板"}
+
+
+class Needle:
+    def __init__(self, directory=RACK_DIR, limits_file=LIMITS_FILE, run=subprocess.run):
+        self.directory = Path(directory)
+        self.limits_file = Path(limits_file)
+        self.run = run
+        self.lock = threading.Lock()
+        self.position = None  # servo counts
+        self.position_time = 0.0
+        self.counts_per_mm = COUNTS_PER_MM
+        self.limits = {name: None for name in NAMES}
+        self.lower = "pcb"  # which limit stops a descent
+        try:
+            data = json.loads(self.limits_file.read_text(encoding="utf-8"))
+            self.limits = {name: data["limits"][name] if type(data["limits"][name]) is int else None for name in NAMES}
+            self.lower = data["lower"] if data["lower"] in ("pcb", "floor") else "pcb"
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def state(self):
+        stop = self._stop("down")
+        known = stop is not None and self.position is not None
+        return {"available": (self.directory / "rack.py").is_file(), "position": self.position,
+                "limits": dict(self.limits), "lower": self.lower, "stop": stop,
+                "height_mm": self._depth(self.limits[stop]) - self._depth(self.position) if known else None}
+
+    def _rack(self, mm):
+        require((self.directory / "rack.py").is_file(), f"找不到舵机脚本 {self.directory / 'rack.py'}", 503)
+        python = self.directory / ".venv/bin/python"
+        command = [str(python) if python.exists() else sys.executable, "rack.py", "move", f"{mm:.3f}", "--delay", "0"]
+        try:
+            done = self.run(command, cwd=self.directory, capture_output=True, text=True, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise CenterError("舵机脚本超时，请检查舵机和接线", 503) from None
+        except OSError as exc:
+            raise CenterError(f"舵机脚本无法启动：{exc}", 503) from None
+        lines = [line.strip() for line in (done.stdout + "\n" + done.stderr).splitlines() if line.strip()]
+        return done, lines[-1] if lines else ""
+
+    def _read(self):
+        """Current servo position. rack.py prints it before every move, so a zero move reads it."""
+        if self.position is not None and time.monotonic() - self.position_time < FRESH_S:
+            return self.position
+        done, last = self._rack(0)
+        found = re.search(r"position=(-?\d+)", done.stdout)
+        require(found, "读不到舵机位置：" + (last or f"退出码 {done.returncode}"), 503)
+        self.position, self.position_time = int(found.group(1)), time.monotonic()
+        return self.position
+
+    def _depth(self, counts):
+        """Millimetres below servo count zero; larger is lower whatever the servo's direction."""
+        return -UP_SIGN * counts / self.counts_per_mm
+
+    def _stop(self, direction):
+        """The limit that ends a move in this direction, or None when it has not been taught."""
+        if direction == "up":
+            return "top" if self.limits["top"] is not None else None
+        for name in (("pcb", "floor") if self.lower == "pcb" else ("floor",)):
+            if self.limits[name] is not None:
+                return name
+        return None
+
+    def move(self, direction, mm):
+        require(direction in ("up", "down"), "方向应为 up 或 down", 400)
+        require(0 < mm <= MAX_STEP_MM, f"单次移动应大于 0 且不超过 {MAX_STEP_MM:g} mm", 400)
+        require(self.lock.acquire(blocking=False), "针正在移动，请稍候")
+        try:
+            wanted, stop = mm, self._stop(direction)
+            if stop:
+                room = (self._depth(self.limits[stop]) - self._depth(self._read())) * (-1 if direction == "up" else 1)
+                require(room * self.counts_per_mm > AT_LIMIT_COUNTS, f"已到限位（{NAMES[stop]}）")
+                mm = min(mm, math.floor(room * 1000) / 1000)
+            done, last = self._rack((UP_SIGN if direction == "up" else -UP_SIGN) * mm)
+            self.position = None
+            require(done.returncode == 0, "舵机移动失败：" + (last or f"退出码 {done.returncode}"), 503)
+            reached = re.search(r"reached\s+(-?\d+)", done.stdout)
+            if reached:
+                self.position, self.position_time = int(reached.group(1)), time.monotonic()
+            ratio = re.search(r"start=(-?\d+)\s+target=(-?\d+)\s+\(([-+]?[\d.]+)\s*mm", done.stdout)
+            if ratio and abs(float(ratio.group(3))) >= 1:
+                self.counts_per_mm = abs((int(ratio.group(2)) - int(ratio.group(1))) / float(ratio.group(3)))
+            return {"direction": direction, "mm": mm, "limit": stop if mm < wanted else None,
+                    "position": self.position, "output": last}
+        finally:
+            self.lock.release()
+
+    def configure(self, change):
+        """Teach one limit at the current position, choose the descent limit, or forget all three."""
+        require(self.lock.acquire(blocking=False), "针正在移动，请稍候")
+        try:
+            limits, lower = dict(self.limits), self.lower
+            if change.get("clear") is True:
+                limits = {name: None for name in NAMES}
+            elif change.get("set") in NAMES:
+                self.position = None  # always measured now, never remembered
+                limits[change["set"]] = self._read()
+                if change["set"] == "pcb":
+                    lower = "pcb"
+                order = [self._depth(limits[name]) for name in ("top", "pcb", "floor") if limits[name] is not None]
+                require(order == sorted(order) and (limits["top"] is None or order.count(order[0]) == 1),
+                        "顺序不对：上限要高于 PCB 面，PCB 面不能低于底板")
+            elif change.get("lower") in ("pcb", "floor"):
+                lower = change["lower"]
+            else:
+                raise CenterError("请求参数无效", 400)
+            self.limits_file.parent.mkdir(parents=True, exist_ok=True)
+            self.limits_file.write_text(json.dumps({"schema": 1, "limits": limits, "lower": lower}, indent=2), encoding="utf-8")
+            self.limits, self.lower = limits, lower
+            return self.state()
+        finally:
+            self.lock.release()

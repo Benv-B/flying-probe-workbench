@@ -214,8 +214,11 @@ button.stop { height: 42px; padding: 0 22px; font-size: 16px; letter-spacing: .0
 .panel-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .tip-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tip-actions button { padding: 0 8px; }
+.needle-stop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.needle-stop .segmented { background: var(--bg); }
+.needle-stop .segmented button { height: 26px; padding: 0 12px; font-size: 13px; }
 #tipSamples { white-space: pre-line; }
-#tipInfo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tipInfo, #needleLimitInfo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .text-button { height: auto; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; }
 .text-button:hover:not(:disabled) { background: none; text-decoration: underline; }
 

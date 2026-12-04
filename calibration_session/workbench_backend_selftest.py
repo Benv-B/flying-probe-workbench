@@ -6,7 +6,9 @@ Use --module-dir to test staged source without altering the running service.
 import argparse
 import copy
 import json
+import math
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +25,7 @@ sys.path.insert(0, options.module_dir or str(Path(__file__).resolve().parent.par
 
 from flask import Flask
 import head_centering as hc
+import needle as nd
 import workbench as wb
 
 GUARD = {"expected_epoch": 17, "expected_service_id": "fake-process-service-id-01"}
@@ -77,12 +80,34 @@ class FakeMotion:
         self.state["homed"] = False
 
 
+class FakeRack:
+    """Stands in for rack.py: the same output lines; a negative distance raises the needle."""
+    def __init__(self):
+        self.position, self.calls, self.fail = 1500, [], False
+
+    def __call__(self, command, cwd, capture_output, text, timeout):
+        self.calls.append(command[1:])
+        if self.fail:
+            return subprocess.CompletedProcess(command, 1, "", "Traceback (most recent call last):\nSerialException: port busy\n")
+        mm, start = float(command[3]), self.position
+        self.position = start + round(mm * 4096 / (math.pi * 24))
+        return subprocess.CompletedProcess(command, 0, (
+            f"position={start} voltage=7.8V temp=27C torque=1 moving=0\n"
+            f"start={start} target={self.position} ({mm:.3f} mm, 0.0 deg)\nreached {self.position} (error +0 counts)\n"), "")
+
+
 class BridgeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.motion = FakeMotion()
         self.head = hc.HeadCentering(lambda: None, motion=self.motion, log_dir=self.temp.name)
-        self.bp = wb.make_blueprint(self.head, motion=self.motion)
+        self.rack = FakeRack()
+        servo = Path(self.temp.name) / "servo_control"
+        servo.mkdir()
+        (servo / "rack.py").write_text("", encoding="utf-8")
+        self.limits_file = Path(self.temp.name) / "needle_limits.json"
+        self.needle = nd.Needle(directory=servo, limits_file=self.limits_file, run=self.rack)
+        self.bp = wb.make_blueprint(self.head, motion=self.motion, needle=self.needle)
         self.service = self.bp.workbench
         self.app = Flask(__name__)
         self.app.register_blueprint(self.bp)
@@ -371,6 +396,101 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual(self.post("home").status_code, 503)
             self.motion.state = baseline
         self.assertEqual(self.motion.posts, [])
+
+    def needle_state(self):
+        return self.client.get("/api/workbench/state").get_json()["needle"]
+
+    def test_24_needle_jog_runs_the_proven_rack_command(self):
+        up = self.post("needle", {"direction": "up", "mm": 1})
+        self.assertEqual(up.status_code, 200, up.get_json())
+        self.assertEqual(self.rack.calls, [["rack.py", "move", "-1.000", "--delay", "0"]])
+        self.assertEqual(up.get_json()["result"]["position"], 1500-54)
+        self.assertEqual(self.post("needle", {"direction": "down", "mm": .5}).status_code, 200)
+        self.assertEqual(self.rack.calls[-1], ["rack.py", "move", "0.500", "--delay", "0"])
+        state = self.needle_state()
+        self.assertEqual((state["available"], state["position"], state["stop"]), (True, 1500-54+27, None))
+        self.assertEqual(self.motion.posts, [])
+
+    def test_25_needle_rejects_bad_requests_and_reports_a_failed_script(self):
+        for body in ({"direction": "sideways", "mm": 1}, {"direction": "up", "mm": 0}, {"direction": "up", "mm": 10.5},
+                     {"direction": "up", "mm": "1"}, {"direction": "up", "mm": True}, {"direction": "up"},
+                     {"direction": "up", "mm": 1, "f": 9}):
+            self.assertEqual(self.post("needle", body).status_code, 400, body)
+        self.assertEqual(self.client.post("/api/workbench/needle", json={"direction": "up", "mm": 1}).status_code, 403)
+        for body in ({}, {"set": "middle"}, {"set": "top", "clear": True}, {"lower": "top"}, {"clear": False}):
+            self.assertEqual(self.post("needle_limit", body).status_code, 400, body)
+        self.assertEqual(self.rack.calls, [])
+        self.rack.fail = True
+        failed = self.post("needle", {"direction": "up", "mm": 1})
+        self.assertEqual(failed.status_code, 503)
+        self.assertIn("SerialException", failed.get_json()["error"])
+
+    def teach(self, top=1000, floor=2100, pcb=2013):
+        for name, position in (("top", top), ("floor", floor), ("pcb", pcb)):
+            self.rack.position = position
+            result = self.post("needle_limit", {"set": name})
+            self.assertEqual(result.status_code, 200, result.get_json())
+        return result.get_json()["needle"]
+
+    def test_26_three_taught_limits_bound_the_needle(self):
+        state = self.teach()
+        self.assertEqual(state["limits"], {"top": 1000, "pcb": 2013, "floor": 2100})
+        self.assertEqual((state["lower"], state["stop"]), ("pcb", "pcb"))
+        self.assertAlmostEqual(state["height_mm"], 0, places=6)
+        self.assertEqual(json.loads(self.limits_file.read_text(encoding="utf-8"))["limits"], state["limits"])
+        # On the PCB already: no further descent, but the needle can always be raised.
+        refused = self.post("needle", {"direction": "down", "mm": 1})
+        self.assertEqual(refused.status_code, 409)
+        self.assertIn("PCB 面", refused.get_json()["error"])
+        self.assertEqual(self.post("needle", {"direction": "up", "mm": 2}).status_code, 200)
+        # A step longer than the room left is shortened to end on the limit.
+        down = self.post("needle", {"direction": "down", "mm": 10}).get_json()
+        self.assertEqual(down["result"]["limit"], "pcb")
+        self.assertAlmostEqual(down["result"]["mm"], 2, delta=.03)
+        self.assertLessEqual(self.rack.position, 2013)
+        self.assertGreaterEqual(self.rack.position, 2011)
+        # With no board on the plate the base plate is the stop.
+        self.assertEqual(self.post("needle_limit", {"lower": "floor"}).get_json()["needle"]["stop"], "floor")
+        down = self.post("needle", {"direction": "down", "mm": 10}).get_json()
+        self.assertEqual(down["result"]["limit"], "floor")
+        self.assertTrue(2098 <= self.rack.position <= 2100)
+        self.assertEqual(self.post("needle", {"direction": "down", "mm": .1}).status_code, 409)
+        # Raising ends at the top limit.
+        for _ in range(2):
+            self.assertIsNone(self.post("needle", {"direction": "up", "mm": 10}).get_json()["result"]["limit"])
+        self.assertEqual(self.post("needle", {"direction": "up", "mm": 10}).get_json()["result"]["limit"], "top")
+        self.assertTrue(1000 <= self.rack.position <= 1002)
+        self.assertEqual(self.post("needle", {"direction": "up", "mm": 1}).status_code, 409)
+
+    def test_27_limits_survive_a_restart_keep_their_order_and_can_be_cleared(self):
+        self.teach()
+        reloaded = nd.Needle(directory=self.needle.directory, limits_file=self.limits_file, run=self.rack)
+        self.assertEqual(reloaded.limits, {"top": 1000, "pcb": 2013, "floor": 2100})
+        for name, position in (("pcb", 2150), ("floor", 1900), ("top", 2013), ("pcb", 1000)):
+            self.rack.position = position
+            self.assertEqual(self.post("needle_limit", {"set": name}).status_code, 409, name)
+        self.assertEqual(self.needle.limits, reloaded.limits)
+        cleared = self.post("needle_limit", {"clear": True}).get_json()["needle"]
+        self.assertEqual(cleared["limits"], {"top": None, "pcb": None, "floor": None})
+        self.rack.position = 2090
+        self.assertEqual(self.post("needle", {"direction": "down", "mm": 5}).get_json()["result"]["mm"], 5)
+
+    def test_28_a_position_changed_outside_the_page_is_read_again(self):
+        self.teach()
+        self.post("needle", {"direction": "up", "mm": 5})
+        self.rack.position = 2000  # someone ran rack.py by hand
+        self.needle.position_time -= nd.FRESH_S + 1
+        self.rack.calls.clear()
+        down = self.post("needle", {"direction": "down", "mm": 5}).get_json()
+        self.assertEqual(self.rack.calls[0], ["rack.py", "move", "0.000", "--delay", "0"])
+        self.assertEqual(down["result"]["limit"], "pcb")
+        self.assertTrue(2011 <= self.rack.position <= 2013)
+
+    def test_29_lowering_waits_for_the_head_but_raising_does_not(self):
+        self.head.update(busy=True)
+        self.assertEqual(self.post("needle", {"direction": "down", "mm": 1}).status_code, 409)
+        self.assertEqual(self.rack.calls, [])
+        self.assertEqual(self.post("needle", {"direction": "up", "mm": 1}).status_code, 200)
 
 
 if __name__ == "__main__":

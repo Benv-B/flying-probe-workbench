@@ -59,12 +59,12 @@
   const $ = id => document.getElementById(id);
   const S = { bridge: null, bridgeAt: 0, head: null, headAt: 0, cameras: { head: null, global: null }, cameraAt: { head: 0, global: 0 },
     pending: '', stopping: false, uncertain: false, epoch: 0, operation: 0, headMode: 'observe', headLoaded: null, headLoading: '', headGeneration: 0,
-    headImageError: '', globalRef: null, globalMode: 'observe', globalGeneration: 0, step: 1, feed: 1500,
+    headImageError: '', globalRef: null, globalMode: 'observe', globalGeneration: 0, step: 1, feed: 1500, needleStep: 1, needlePending: false,
     streamError: { head: false, global: false }, streamRetry: { head: 0, global: 0 },
     message: '', lastTarget: null, view: { global: { zoom: 1, x: 0, y: 0, gesture: null }, head: { zoom: 1, x: 0, y: 0, gesture: null } } };
   const fresh = t => t > 0 && Date.now() - t < 4500;
   const headBusy = () => !!(S.head && (S.head.busy || S.head.phase === 'diagnosing'));
-  const busy = () => !!(S.pending || S.stopping || S.uncertain || headBusy() || (S.bridge && S.bridge.head_busy));
+  const busy = () => !!(S.pending || S.needlePending || S.stopping || S.uncertain || headBusy() || (S.bridge && S.bridge.head_busy));
   // Something is moving or changing: poll fast so the controls unlock as soon as it is over.
   const inProgress = () => { const m = S.bridge && S.bridge.motion;
     return !!(m && (m.state === 'Run' || m.target != null || m.homing || m.initializing)) || headBusy() || !!(S.bridge && S.bridge.head_busy); };
@@ -195,6 +195,35 @@
     } catch (e) { if (operation !== S.operation) return; if (e.uncertain) S.uncertain = true; message(e.message, true); }
     finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
+  // The servo is separate from the XY controller: raising works whenever the page is connected,
+  // lowering only while nothing else is moving.
+  const limitNames = { top: '上限', pcb: 'PCB 面', floor: '底板' };
+  const xyMoving = () => { const m = S.bridge && S.bridge.motion; return !!(m && (m.state === 'Run' || m.target != null || m.homing)); };
+  const canRaise = () => fresh(S.bridgeAt) && !!(S.bridge.needle && S.bridge.needle.available) && !S.needlePending;
+  const canLower = () => canRaise() && !busy() && !xyMoving();
+  async function needleAction(direction) {
+    if (!(direction === 'up' ? canRaise() : canLower())) return;
+    const mm = S.needleStep;
+    S.needlePending = true; render();
+    try {
+      const d = await request('/api/workbench/needle', 'POST', { direction, mm }, { 'X-Workbench-Token': S.bridge.token }, 25000);
+      const r = d.result;
+      if (S.bridge) S.bridge.needle = d.needle;
+      message('针已' + (direction === 'up' ? '抬起 ' : '下降 ') + r.mm + ' mm' + (r.limit ? '，已到限位（' + limitNames[r.limit] + '）。' : '。'));
+    } catch (e) { message(e.rejected ? e.message : '针的移动结果未确认，请看实际位置。', true); }
+    finally { S.needlePending = false; render(); kick(); }
+  }
+  // Teach a limit at the current servo position, pick where a descent stops, or forget all limits.
+  async function needleLimit(body) {
+    if (!canRaise()) return;
+    S.needlePending = true; render();
+    try {
+      const d = await request('/api/workbench/needle_limit', 'POST', body, { 'X-Workbench-Token': S.bridge.token }, 25000);
+      if (S.bridge) S.bridge.needle = d.needle;
+      message(body.set ? limitNames[body.set] + '限位已设为当前位置。' : body.clear ? '三个限位已清除，针可以自由移动。' : '下针现在停在：' + limitNames[body.lower] + '。');
+    } catch (e) { message(e.rejected ? e.message : '限位请求未确认，请重试。', true); }
+    finally { S.needlePending = false; render(); kick(); }
+  }
   async function emergencyStop() {
     if (S.stopping) return;
     S.stopping = true; S.operation++; S.pending = ''; S.epoch++; observeAll(); $('calibrationClearance').checked = false;
@@ -267,6 +296,18 @@
     $('unlockButton').disabled = active || !headFresh || !communicating || !!(m && (m.homing || m.initializing || m.target || m.state === 'Run'));
     document.querySelectorAll('[data-jog]').forEach(b => b.disabled = !ready);
     $('moveButton').disabled = !ready;
+    const needle = bridgeFresh && S.bridge.needle;
+    $('needleUp').disabled = !canRaise(); $('needleDown').disabled = !canLower();
+    $('needleInfo').textContent = !needle ? '舵机' : !needle.available ? '未找到 rack.py' : S.needlePending ? '处理中…' :
+      Number.isFinite(needle.height_mm) ? limitNames[needle.stop] + (needle.height_mm < 0 ? '下方 ' : '上方 ') + Math.abs(needle.height_mm).toFixed(2) + ' mm' : Number.isFinite(needle.position) ? '舵机位置 ' + needle.position : '舵机';
+    const limits = needle && needle.limits || {}, taught = Object.keys(limitNames).filter(name => Number.isFinite(limits[name]));
+    document.querySelectorAll('[data-needle-lower]').forEach(b => { b.disabled = !canRaise(); b.setAttribute('aria-pressed', String(!!needle && needle.lower === b.dataset.needleLower)); });
+    document.querySelectorAll('[data-needle-set]').forEach(b => b.disabled = !canRaise());
+    $('needleClear').disabled = !canRaise() || !taught.length;
+    for (const [id, name] of [['needleTop', 'top'], ['needleFloor', 'floor'], ['needlePcb', 'pcb']]) $(id).textContent = Number.isFinite(limits[name]) ? '已设 · 舵机位置 ' + limits[name] : '未设置';
+    $('needleBadge').textContent = taught.length === 3 ? '已设置' : taught.length ? '已设 ' + taught.length + '/3' : '未设置';
+    $('needleBadge').className = 'mini-badge ' + (taught.length === 3 ? 'good' : '');
+    $('needleLimitInfo').textContent = taught.length ? '抬针' + (Number.isFinite(limits.top) ? '到上限为止' : '无限位') + '；下针' + (needle.stop ? '停在：' + limitNames[needle.stop] : '无限位') : '';
     $('emergencyStop').disabled = S.stopping;
     $('settingsStop').disabled = S.stopping;
     $('settingsOpen').disabled = active; $('globalCalibrationOpen').disabled = active;
@@ -449,6 +490,15 @@
     S.step = Number(b.dataset.step); $('stepDisplay').textContent = S.step + ' mm';
     document.querySelectorAll('[data-step]').forEach(n => n.setAttribute('aria-pressed', String(n === b)));
   }));
+  document.querySelectorAll('[data-needle-step]').forEach(b => b.addEventListener('click', () => {
+    S.needleStep = Number(b.dataset.needleStep);
+    document.querySelectorAll('[data-needle-step]').forEach(n => n.setAttribute('aria-pressed', String(n === b)));
+  }));
+  $('needleUp').addEventListener('click', () => needleAction('up'));
+  $('needleDown').addEventListener('click', () => needleAction('down'));
+  document.querySelectorAll('[data-needle-lower]').forEach(b => b.addEventListener('click', () => needleLimit({ lower: b.dataset.needleLower })));
+  document.querySelectorAll('[data-needle-set]').forEach(b => b.addEventListener('click', () => needleLimit({ set: b.dataset.needleSet })));
+  $('needleClear').addEventListener('click', () => needleLimit({ clear: true }));
   document.querySelectorAll('[data-jog]').forEach(b => b.addEventListener('click', () => { const [x, y] = b.dataset.jog.split(',').map(Number); motionAction('nudge', { dx: x * S.step, dy: y * S.step, f: Math.min(S.feed, 1500) }); }));
   $('moveForm').addEventListener('submit', e => {
     e.preventDefault(); if (!readyManual()) return;
@@ -457,7 +507,7 @@
     motionAction('move', { x, y, f: S.feed });
   });
   $('moveFeed').addEventListener('input', e => { S.feed = Number(e.target.value); $('feedValue').textContent = S.feed + ' mm/min'; });
-  for (const name of ['localCalibration', 'tipCalibration']) $(name + 'Open').addEventListener('click', () => { $(name).open = true; $(name).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  for (const name of ['localCalibration', 'tipCalibration', 'needleLimits']) $(name + 'Open').addEventListener('click', () => { $(name).open = true; $(name).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   const pages = { head: '/head?embed=1', global: '/global?embed=1', calibrate: '/calibrate?embed=1' };
   let settingsPage = 'head', settingsPresentation = '', changingSettingsPresentation = false;
   const settingsHint = document.createElement('p');

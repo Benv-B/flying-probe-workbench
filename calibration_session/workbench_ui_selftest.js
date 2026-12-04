@@ -152,4 +152,17 @@ test('a moved global camera can be recalibrated from the page without jogging', 
   assert.match(js, /request\('\/api\/global\/wizard\/refresh', 'POST'/);
   assert.match(js, /mapping\.refreshable/);
 });
+test('needle controls and the three limits are on the page and use the needle endpoints', () => {
+  const dir = path.join(__dirname, '../flying_probe_vision/static');
+  const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
+  for (const id of ['needleUp', 'needleDown', 'needleInfo', 'needleTop', 'needlePcb', 'needleFloor', 'needleClear', 'needleLimits'])
+    assert.match(html, new RegExp('id="' + id + '"'));
+  for (const name of ['top', 'pcb', 'floor']) assert.match(html, new RegExp('data-needle-set="' + name + '"'));
+  for (const name of ['pcb', 'floor']) assert.match(html, new RegExp('data-needle-lower="' + name + '"'));
+  assert.match(js, /request\('\/api\/workbench\/needle', 'POST', \{ direction, mm \}/);
+  assert.match(js, /request\('\/api\/workbench\/needle_limit', 'POST', body/);
+  // The XY step buttons and the needle step buttons must not share a selector.
+  assert.doesNotMatch(html, /data-step="[^"]*"[^>]*data-needle-step/);
+});
 console.log(`${passed}/${passed} workbench UI checks passed; no hardware commands sent.`);

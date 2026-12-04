@@ -11,12 +11,14 @@ import threading
 from flask import Blueprint, jsonify, request
 
 from head_centering import CenterError, MotionHTTP, checked_status, require
+from needle import Needle
 
 
 class Workbench:
-    def __init__(self, controller, motion=None):
+    def __init__(self, controller, motion=None, needle=None):
         self.controller = controller
         self.motion = motion or MotionHTTP()
+        self.needle = needle or Needle()
         self.token = secrets.token_urlsafe(32)
         self.dispatch_lock = threading.Lock()
 
@@ -51,7 +53,7 @@ class Workbench:
         with self.controller.lock:
             head_busy = bool(self.controller.state["busy"] or self.controller.stopping)
         return {"ok": True, "token": self.token, "motion": motion,
-                "global_targeting": targeting, "head_busy": head_busy}
+                "global_targeting": targeting, "head_busy": head_busy, "needle": self.needle.state()}
 
     @staticmethod
     def _number(value, label):
@@ -143,13 +145,29 @@ class Workbench:
                  else "机器已执行手动操作，请重新拍图选择局部标记并标定。")
 
     def action(self, action, data):
-        require(action in ("home", "unlock", "nudge", "move", "global_move", "stop"), "未知操作", 404)
+        require(action in ("home", "unlock", "nudge", "move", "global_move", "stop", "needle", "needle_limit"),
+                "未知操作", 404)
         require(isinstance(data, dict), "请求必须是 JSON 对象", 400)
         if action == "stop":
             self._keys(data, ())
             # This single stop also cancels any running local-calibration worker.
             result = self.controller.stop()
             return {"ok": True, "action": action, "result": {"phase": result.get("phase")}}
+        if action == "needle":
+            # The servo is independent of the XY controller. Raising is always allowed;
+            # lowering waits until no head operation is running.
+            self._keys(data, ("direction", "mm"), ("direction", "mm"))
+            direction, mm = data["direction"], self._number(data["mm"], "移动量")
+            if direction != "up":
+                with self.controller.lock:
+                    require(not self.controller.state["busy"] and not self.controller.stopping,
+                            "机头正在移动，暂时不能下针")
+            result = self.needle.move(direction, mm)
+            return {"ok": True, "action": action, "result": result, "needle": self.needle.state()}
+        if action == "needle_limit":
+            self._keys(data, ("set", "lower", "clear"))
+            require(len(data) == 1, "请求参数无效", 400)
+            return {"ok": True, "action": action, "needle": self.needle.configure(data)}
         require(self.dispatch_lock.acquire(blocking=False), "上一条运动请求仍在处理，请稍候")
         reserved = False
         try:
@@ -197,8 +215,8 @@ class Workbench:
             self.dispatch_lock.release()
 
 
-def make_blueprint(controller, motion=None):
-    service = Workbench(controller, motion)
+def make_blueprint(controller, motion=None, needle=None):
+    service = Workbench(controller, motion, needle)
     bp = Blueprint("workbench", __name__)
     bp.workbench = service
 
