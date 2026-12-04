@@ -136,4 +136,13 @@ test('workbench live views use the preview streams and never take click pixels f
   assert.match(js, /\/api\/head\/center\/' \+ action/);
   assert.match(js, /headAction\('repeatability', \{ clearance_confirmed: true \}\)/);
 });
+test('tip offset controls exist and call the head centring actions', () => {
+  const dir = path.join(__dirname, '../flying_probe_vision/static');
+  const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
+  for (const id of ['tipMark', 'tipViewMark', 'tipRecord', 'tipReset', 'tipView', 'tipGo', 'tipBadge', 'tipInfo', 'tipOffset'])
+    assert.match(html, new RegExp('id="' + id + '"'));
+  for (const action of ['tip_mark', 'tip_view', 'tip_go', 'tip_record', 'tip_reset']) assert.match(js, new RegExp("headAction\\('" + action + "'"));
+  assert.match(js, /headAction\('tip_view', body\)/);
+});
 console.log(`${passed}/${passed} workbench UI checks passed; no hardware commands sent.`);

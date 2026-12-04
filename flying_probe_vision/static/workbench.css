@@ -211,7 +211,11 @@ button.stop { height: 42px; padding: 0 22px; font-size: 16px; letter-spacing: .0
 .feed-label { display: flex; justify-content: space-between; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .feed-label span { color: var(--text); font: 500 13px var(--mono); }
 .panel-note { color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; padding-top: 14px; border-top: 1px solid var(--line); }
-.panel-links { display: flex; gap: 16px; }
+.panel-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.tip-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tip-actions button { padding: 0 8px; }
+#tipSamples { white-space: pre-line; }
+#tipInfo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .text-button { height: auto; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; }
 .text-button:hover:not(:disabled) { background: none; text-decoration: underline; }
 

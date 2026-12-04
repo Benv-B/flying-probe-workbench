@@ -134,6 +134,7 @@ class Workbench:
         c.reference = c.reference_xy = c.fiducial = None
         c.fiducial_point = c.tracking_xy = c.settle_point = None
         c.reference_time = 0
+        c.one_sided = False
         active = c.m is not None
         c.update(prepared=active, reference_id=None, reference_url=None, reference_purpose=None,
                  reference_expires_at=None, calibration_target=None, target_px=None, error_px=None,

@@ -54,7 +54,15 @@
         <div class="cal-step"><span class="step-number">3</span><div><h3>结果</h3><p id="calibrationMessage">标定通过后，点“拍图居中”，再点冻结图上的目标。</p><span id="calibrationMetrics" class="subtle"></span><span id="repeatabilityInfo" class="subtle"></span><div class="cal-links"><a id="calibrationReport" hidden download>下载测量报告</a><a href="/static/local_calibration_target.html" target="_blank" rel="noopener">打印平面标记 ↗</a></div></div></div>
       </div>
     </details>
-    <p class="footnote">默认只观察，进入定位模式后点击才会移动。居中对准的是相机中心，针尖偏移尚未标定。</p>
+    <details id="tipCalibration" class="calibration-card">
+      <summary><span class="summary-title">针尖偏移标定</span><span id="tipBadge" class="mini-badge">未标定</span><span id="tipInfo" class="subtle"></span><span class="summary-note subtle">针或相机动过后重做</span></summary>
+      <div class="calibration-content">
+        <div class="cal-step"><span class="step-number">1</span><div><h3>扎一个针眼</h3><p>在焊盘同高处贴一块能留痕、带细纹的纸（如画了几笔的纸胶带）。把针尖移到它上方，点下面的按钮，机头会退 1 mm 再回来；停稳后扎一个眼，机头不要再动。</p><div class="cal-actions"><button id="tipMark" type="button" disabled>记录针尖位置</button></div><span id="tipMarkInfo" class="subtle">尚未记录</span></div></div>
+        <div class="cal-step"><span class="step-number">2</span><div><h3>相机对准针眼</h3><p>把相机移到针眼上方（第一次用微动，之后可一键过去），点“拍图居中”，放大后在冻结图上点针眼。</p><div class="cal-actions"><button id="tipViewMark" type="button" disabled>相机移到针眼</button></div></div></div>
+        <div class="cal-step"><span class="step-number">3</span><div><h3>记录</h3><p>居中成功后记录本次。换两个位置各重复一遍，取平均。</p><div class="cal-actions"><button id="tipRecord" class="primary" type="button" disabled>记录本次</button><button id="tipReset" type="button" disabled>清空重做</button></div><span id="tipSamples" class="subtle"></span></div></div>
+      </div>
+    </details>
+    <p class="footnote">默认只观察，进入定位模式后点击才会移动。居中对准的是相机中心；要让针尖落到同一点，再点右侧“针尖到相机中心”。</p>
   </section>
   <aside class="motion-panel" aria-label="运动控制">
     <div class="panel-heading"><h2>运动控制</h2><span id="machineState" class="mini-badge">连接中</span></div>
@@ -73,8 +81,12 @@
     </div>
     <form id="moveForm" class="control-section"><h3>移动到坐标</h3><div class="coordinate-inputs"><label>X<input id="moveX" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><label>Y<input id="moveY" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><button id="moveButton" type="submit" class="primary" disabled>移动</button></div></form>
     <div class="control-section"><label class="feed-label" for="moveFeed">移动速度 <span id="feedValue">1500 mm/min</span></label><input id="moveFeed" type="range" min="300" max="6000" step="100" value="1500"></div>
+    <div class="control-section">
+      <h3>针尖 ↔ 相机 <span id="tipOffset" class="subtle">未标定</span></h3>
+      <div class="tip-actions"><button id="tipView" type="button" disabled>相机看针尖处</button><button id="tipGo" type="button" disabled>针尖到相机中心</button></div>
+    </div>
     <p id="machineMessage" class="panel-note">读取机器状态…</p>
-    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
+    <div class="panel-links"><button id="localCalibrationOpen" type="button" class="text-button">近焦标定 <span>↗</span></button><button id="tipCalibrationOpen" type="button" class="text-button">针尖标定 <span>↗</span></button><button id="globalCalibrationOpen" type="button" class="text-button">全局标定 <span>↗</span></button></div>
   </aside>
 </main>
 <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-heading"><h2 id="settingsTitle">设置与标定</h2><div class="top-actions"><button id="settingsStop" class="danger" type="button">停止 <kbd>Esc</kbd></button><button id="settingsClose" type="button" aria-label="关闭设置">关闭 ×</button></div></div><nav class="dialog-tabs" aria-label="设置页面"><button data-settings="head" aria-pressed="true">近焦参数</button><button data-settings="global" aria-pressed="false">全局参数</button><button data-settings="calibrate" aria-pressed="false">全局采点标定</button><a id="settingsExternal" href="/head" target="_blank" rel="noopener">单独打开 ↗</a></nav><iframe id="settingsFrame" title="设备参数与标定" hidden></iframe></dialog>

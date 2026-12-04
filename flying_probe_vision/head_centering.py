@@ -1,4 +1,4 @@
-"""Experimental, bounded camera centering. Never controls Z or assumes probe offset.
+"""Experimental, bounded camera centering. Never controls Z.
 
 This fresh, in-memory visual-servo session is separate from the saved fine
 calibration. Only an explicit prepare request moves the machine to measure J.
@@ -41,6 +41,8 @@ SETTLE_WINDOW = 0.12
 THRESHOLDS = {"fit_max_mm": 0.05, "prediction_mm": 0.05}
 WARN_CLOSURE_MM = 0.10
 WARN_REPEATABILITY_MM = 0.05
+TIP_OFFSET_MAX = 100.0   # the tip and the camera sit on the same head
+TIP_SPREAD_WARN_MM = 0.15
 BASE = "http://127.0.0.1:8765"
 
 
@@ -296,6 +298,8 @@ class HeadCentering:
                       "aim_px": None, "origin_xy": None, "current_xy": None, "target_px": None,
                       "error_px": None, "error_mm": None, "history": [], "validation": None,
                       "calibration": None, "repeatability": None,
+                      "tip": {"offset_mm": None, "saved_at": None, "samples_mm": [], "spread_mm": None,
+                              "mark_xy": None},
                       "limits": {"session_radius_mm": SESSION_RADIUS, "click_distance_mm": CLICK_DISTANCE,
                                  "step_mm": MAX_STEP, "center_tolerance_px": CENTER_TOLERANCE_PX,
                                  "center_accept_px": CENTER_ACCEPT_PX},
@@ -320,7 +324,22 @@ class HeadCentering:
         self.settle_point = None
         self.settle_details = []
         self.last_report = None
+        self.reach = SESSION_RADIUS
+        # Tip offset = machine XY with the tip on a mark, minus machine XY with the camera centred on it.
+        self.tip_offset = None
+        self.tip_samples = []
+        self.tip_mark = None
+        self.centered = None
+        self.one_sided = False       # the head stands where an approach() left it
         self._load_calibration()
+        try:
+            data = json.loads((self.log_dir/"tip_offset.json").read_text(encoding="utf-8"))
+            offset = pair(data["offset_mm"])
+            require(data["schema"] == 1 and np.linalg.norm(offset) <= TIP_OFFSET_MAX, "")
+            self.tip_offset = offset
+            self.state["tip"].update(offset_mm=offset.tolist(), saved_at=data.get("saved_at"))
+        except Exception:
+            pass
         # Reports survive restarts for diagnosis.
         try:
             report = json.loads((self.log_dir/"latest_calibration_report.json").read_text(encoding="utf-8"))
@@ -485,7 +504,7 @@ class HeadCentering:
 
     def safe_xy(self, xy):
         require(np.all(np.isfinite(xy)), "非有限目标坐标")
-        require(np.linalg.norm(xy-self.origin) <= SESSION_RADIUS, "超出本次确认的 50 mm 范围，请重新准备")
+        require(np.linalg.norm(xy-self.origin) <= self.reach, f"超出本次允许的 {self.reach:g} mm 范围，请重新准备")
         require(np.all(xy >= 1) and np.all(xy <= 299), "目标超出机器 1–299 mm 工作边界")
 
     def move_step(self, target, limit=MAX_STEP, feed=FEED):
@@ -500,6 +519,7 @@ class HeadCentering:
         self.record(kind="move", from_xy=start.tolist(), to_xy=target.tolist(), feed=feed)
         self._check()
         self.pending = True  # Set before POST: a timeout can still mean the move was accepted.
+        self.one_sided = False
         self.motion.move(target, feed)
         until, settled = time.monotonic()+8+2*distance/(feed/60), None
         while time.monotonic() < until:
@@ -527,14 +547,15 @@ class HeadCentering:
             self.cancel.wait(0.04)
         raise CenterError("移动未在预计时间内停稳")
 
-    def approach(self, target):
+    def approach(self, target, limit=25):
         """Back off APPROACH_MM on both axes, then finish with a +X/+Y move; one frame at the end."""
         target = np.asarray(target, dtype=float)
         pre = target-APPROACH_MM
         self.safe_xy(pre)
         self.safe_xy(target)
-        self.move_step(pre, limit=25, feed=TRAVEL_FEED)
+        self.move_step(pre, limit=limit, feed=TRAVEL_FEED)
         self.move_step(target, limit=2)
+        self.one_sided = True
         return self.frame(self.last_xy)
 
     def reference_image(self, frame, xy, purpose="centering"):
@@ -676,7 +697,7 @@ class HeadCentering:
                                      "px_per_mm": float(np.mean(np.linalg.svd(j, compute_uv=False))),
                                      "resolution": [self.cal_camera["width"], self.cal_camera["height"]],
                                      "warnings": list(warnings)},
-                        message="局部标定通过，可切换点击焊点居中；未标定镜头畸变和针尖偏移。"
+                        message="局部标定通过，可切换点击焊点居中。"
                         +("".join(" 注意："+w for w in warnings)))
 
     def _anchor_camera(self):
@@ -704,8 +725,12 @@ class HeadCentering:
         with self.lock:
             self._check()
             self.reference_image(current, self.last_xy)
+            # "xy" is where the target would sit exactly on the centre: the residual is removed.
+            self.centered = {"reference_id": self.state["reference_id"], "at": self.last_xy.copy(),
+                             "xy": self.last_xy+self.m@error, "one_sided": self.one_sided}
             self.update(phase="success", error_px=float(np.linalg.norm(error)), error_mm=error_mm,
-                        message=message.format(px=float(np.linalg.norm(error)), mm=error_mm))
+                        message=message.format(px=float(np.linalg.norm(error)), mm=error_mm)
+                        +("可点“针尖到相机中心”。" if self.tip_offset is not None else "针尖偏移尚未标定。"))
 
     def _center(self, point, reference, xy):
         template = target_patch(reference, point)
@@ -734,7 +759,7 @@ class HeadCentering:
                 self.record(kind="observation", xy=self.last_xy.tolist(), target_px=target.tolist(),
                             error_px=float(np.linalg.norm(error)))
                 if np.linalg.norm(error) <= CENTER_TOLERANCE_PX:
-                    self._centered(current, error, "相机已居中（剩余 {px:.2f} px，约 {mm:.3f} mm）。未补偿针尖偏移。")
+                    self._centered(current, error, "相机已居中（剩余 {px:.2f} px，约 {mm:.3f} mm）。")
                     return
             if moves >= CENTER_ITERATIONS:
                 break
@@ -763,7 +788,7 @@ class HeadCentering:
         remaining = float(np.linalg.norm(error))
         if remaining <= CENTER_ACCEPT_PX:
             self._centered(current, error, "已尽力居中：剩余 {px:.2f} px（约 {mm:.3f} mm）；"
-                           f"未达到 {CENTER_TOLERANCE_PX} px，受机械重复性限制。未补偿针尖偏移。")
+                           f"未达到 {CENTER_TOLERANCE_PX} px，受机械重复性限制。")
             return
         raise CenterError(f"居中未达标：{CENTER_ITERATIONS} 步后仍剩余 {remaining:.2f} px"
                           f"（约 {float(np.linalg.norm(self.m@error)):.3f} mm），已停止")
@@ -819,7 +844,8 @@ class HeadCentering:
         require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中，请等待")
         self.cancel.clear()
         self.stop_failure = None
-        self.deadline = time.monotonic()+(900 if phase == "preparing" else 300 if phase == "diagnosing" else 240 if phase == "centering" else 30)
+        self.deadline = time.monotonic()+{"preparing": 900, "diagnosing": 300, "centering": 240,
+                                          "tip_moving": 60}.get(phase, 30)
         self.operation = phase
         self.update(busy=True, phase=phase, message=message, history=[])
         threading.Thread(target=self._run, args=(worker,), daemon=True, name="head-centering").start()
@@ -849,6 +875,7 @@ class HeadCentering:
                     self.update(phase="stopped", message=self.stop_failure or "已停止；请重新回零后拍图。")
                 self.pending = False
                 self.calibrating = False
+                self.reach = SESSION_RADIUS
                 self.cal_j = None
                 self.settle_point = None
                 self.deadline = None
@@ -969,11 +996,129 @@ class HeadCentering:
             self._begin("centering", "正在核对选点图与当前图像…", lambda: self._center(point, reference, xy))
             return self.snapshot()
 
+    # ---- Tip offset: prick a mark with the tip, centre the camera on it, subtract. ----
+
+    def _tip_update(self, **changes):
+        samples = np.asarray(self.tip_samples, dtype=float).reshape(-1, 2)
+        spread = float(np.linalg.norm(samples-self.tip_offset, axis=1).max()) if len(samples) > 1 else None
+        self.update(tip={**self.state["tip"], "samples_mm": samples.tolist(), "spread_mm": spread,
+                         "offset_mm": None if self.tip_offset is None else self.tip_offset.tolist(),
+                         "mark_xy": None if self.tip_mark is None else self.tip_mark.tolist()}, **changes)
+
+    def _is_centered(self):
+        return (self.state["phase"] == "success" and self.centered is not None
+                and self.centered["reference_id"] == self.state["reference_id"])
+
+    def _tip_ready(self, offset=True):
+        require(self.state["prepared"] and self.m is not None, "请先完成近焦局部标定")
+        require(not offset or self.tip_offset is not None, "尚未标定针尖偏移")
+
+    def _tip_mark(self):
+        # The same +X/+Y approach as centring, so backlash cancels in the difference.
+        self.approach(self._anchor_camera())
+        with self.lock:
+            self._check()
+            self.tip_mark = self.last_xy.copy()
+            self._drop_reference()
+            self._tip_update(phase="ready", message="针尖位置已记录。现在让针尖在标记纸上留下针眼（机头不要再动），"
+                             "然后把相机移到针眼上方，点“拍图居中”再点针眼。")
+
+    def _tip_move(self, target, freeze, message):
+        """One-sided move to target(actual); `freeze` leaves a centring image of the arrival."""
+        actual = self._anchor_camera()
+        self.reach = TIP_OFFSET_MAX+5
+        frame = self.approach(target(actual), limit=self.reach)
+        self.reach = SESSION_RADIUS
+        self.origin = self.last_xy.copy()
+        with self.lock:
+            self._check()
+            if freeze:
+                self.reference_image(frame, self.last_xy)
+            else:
+                self._drop_reference()
+            self.update(phase="ready", origin_xy=self.origin.tolist(), target_px=None, error_px=None,
+                        error_mm=None, message=message)
+
+    def tip_mark_here(self):
+        with self.lock:
+            self._tip_ready(offset=False)
+            self._begin("tip_marking", "正在同向靠近并记录针尖位置（先退 1 mm 再回来）…", self._tip_mark)
+            return self.snapshot()
+
+    def tip_view(self, body):
+        """Put the camera where the tip is now, or over the pending mark."""
+        with self.lock:
+            self._tip_ready()
+            offset = self.tip_offset.copy()
+            mark = None
+            if body.get("mark") is True:
+                require(self.tip_mark is not None, "请先记录针尖位置")
+                mark = self.tip_mark.copy()
+            self._begin("tip_moving", "正在把相机移到针尖所在的位置…",
+                        lambda: self._tip_move(lambda actual: (actual if mark is None else mark)-offset, True,
+                                               "相机已移到针尖刚才所在的位置，点击目标即可居中。"))
+            return self.snapshot()
+
+    def tip_go(self):
+        """Put the tip where the camera centre is looking."""
+        with self.lock:
+            self._tip_ready()
+            offset = self.tip_offset.copy()
+            centred = self.centered if self._is_centered() else None
+
+            def target(actual):
+                exact = centred is not None and np.linalg.norm(actual-centred["at"]) < ARRIVAL
+                return (centred["xy"] if exact else actual)+offset
+            self._begin("tip_moving", "正在把针尖移到相机对准的位置…",
+                        lambda: self._tip_move(target, False, "针尖已移到相机刚才对准的位置。"))
+            return self.snapshot()
+
+    def tip_record(self):
+        with self.lock:
+            require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中")
+            require(self.tip_mark is not None, "请先记录针尖位置并留下针眼")
+            require(self._is_centered(), "请先把相机移到针眼上方，拍图居中点针眼，成功后再记录")
+            require(self.centered["one_sided"], "这次居中没有移动，无法保证同向靠近；请微动 1 mm 后重新拍图居中")
+            sample = self.tip_mark-self.centered["xy"]
+            require(np.linalg.norm(sample) <= TIP_OFFSET_MAX, "针眼与相机距离超过 100 mm，请确认点的是刚才的针眼")
+            self.tip_samples.append(sample)
+            self.tip_offset = np.mean(self.tip_samples, axis=0)
+            self.tip_mark = self.centered = None
+            saved_at = datetime.now(timezone.utc).isoformat()
+            self.state["tip"]["saved_at"] = saved_at
+            self._tip_update()
+            tip = self.state["tip"]
+            count = len(self.tip_samples)
+            message = f"针尖偏移 X {tip['offset_mm'][0]:+.3f} / Y {tip['offset_mm'][1]:+.3f} mm（{count} 次）。"
+            if count == 1:
+                message += "建议换两个位置再各做一次取平均。"
+            else:
+                message += f"各次与平均最大相差 {tip['spread_mm']:.3f} mm。"
+                if tip["spread_mm"] > TIP_SPREAD_WARN_MM:
+                    message += "相差偏大：请检查针是否松动、针眼是否点准，或清空后重做。"
+            try:
+                write_json(self.log_dir/"tip_offset.json", {"schema": 1, "saved_at": saved_at, **{
+                    k: tip[k] for k in ("offset_mm", "samples_mm", "spread_mm")}})
+            except OSError:
+                message += "未能保存到磁盘，重启后需要重做。"
+            self.update(message=message)
+            return self.snapshot()
+
+    def tip_reset(self):
+        with self.lock:
+            require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中")
+            self.tip_samples, self.tip_mark = [], None
+            self._tip_update(message="已清空本次采样。" + ("已保存的偏移继续使用，记录新的采样后会被替换。"
+                                                    if self.tip_offset is not None else ""))
+            return self.snapshot()
+
     def stop(self):
         with self.lock:
             self.cancel.set()  # This short state lock is never held during a move or poll.
             self.stopping += 1
             self._drop_reference()
+            self.tip_mark = None  # re-homing after a stop shifts the coordinates slightly
+            self._tip_update()
             self.update(phase="stopped", message="已停止；请重新回零后拍图。")
         try:
             self.motion.stop()
@@ -1047,6 +1192,16 @@ def make_blueprint(camera_getter, controller=None):
             return jsonify(service.start(data))
         if action == "repeatability":
             return jsonify(service.repeatability(data))
+        if action == "tip_mark":
+            return jsonify(service.tip_mark_here())
+        if action == "tip_view":
+            return jsonify(service.tip_view(data))
+        if action == "tip_go":
+            return jsonify(service.tip_go())
+        if action == "tip_record":
+            return jsonify(service.tip_record())
+        if action == "tip_reset":
+            return jsonify(service.tip_reset())
         if action == "stop":
             return jsonify(service.stop())
         raise CenterError("未知操作", 404)

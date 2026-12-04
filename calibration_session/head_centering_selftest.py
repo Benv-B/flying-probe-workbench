@@ -734,7 +734,8 @@ class CenterTests(unittest.TestCase):
         app.register_blueprint(hc.make_blueprint(lambda: self.camera, self.center))
         client = app.test_client()
         token = client.get('/api/head/center/state').json['token']
-        for action in ('selection', 'target', 'prepare', 'start', 'capture', 'repeatability', 'stop'):
+        for action in ('selection', 'target', 'prepare', 'start', 'capture', 'repeatability', 'stop',
+                       'tip_mark', 'tip_view', 'tip_go', 'tip_record', 'tip_reset'):
             path = '/api/head/center/' + action
             self.assertEqual(client.post(path, json={'clearance_confirmed': True}).status_code, 403)
             self.assertEqual(client.post(path, json={'clearance_confirmed': True}, headers={
@@ -749,6 +750,122 @@ class CenterTests(unittest.TestCase):
             with self.subTest(point=point), self.assertRaises(hc.CenterError):
                 self.center.safe_xy(np.asarray(point, dtype=float))
         self.assertEqual(self.motion.moves, [])
+
+    # ---- Tip offset. The simulated camera is centred on a mark at (mark - TIP). ----
+
+    def mark_pixel(self, camera_xy):
+        return np.asarray([WIDTH//2, HEIGHT//2]) + J @ (self.motion.xy - camera_xy)
+
+    def jog(self, xy):
+        self.motion.xy = np.asarray(xy, dtype=float).copy()
+        self.motion.visual_xy = self.motion.xy.copy()
+        self.center.one_sided = False  # what the workbench does on a manual move
+
+    def test_tip_offset_is_the_mark_minus_the_centred_camera_position(self):
+        true = np.asarray([6.0, -4.0])
+        with self.small_scale():
+            self.prime()
+            self.center.tip_mark_here()
+            result = self.finish()
+            self.assertEqual(result['phase'], 'ready', result['message'])
+            mark = np.asarray(result['tip']['mark_xy'])
+            np.testing.assert_allclose(mark, ORIGIN, atol=0.04)
+            self.assertEqual(len(self.motion.moves), 2)
+            self.assert_same_final_direction()
+            # First time there is no estimate: the user jogs the camera near the mark by hand.
+            self.jog(mark - true + [2.0, -1.5])
+            self.center.capture()
+            self.finish()
+            self.start(self.mark_pixel(mark - true))
+            result = self.finish()
+            self.assertEqual(result['phase'], 'success', result['message'])
+            self.assertIn('针尖偏移尚未标定', result['message'])
+            result = self.center.tip_record()
+            np.testing.assert_allclose(result['tip']['offset_mm'], true, atol=0.03)
+            self.assertEqual(len(result['tip']['samples_mm']), 1)
+            self.assertIsNone(result['tip']['mark_xy'])
+            self.assertIsNone(result['tip']['spread_mm'])
+            # Second mark elsewhere: the camera now goes to it by itself and lands almost centred.
+            self.jog(ORIGIN + [5.0, 7.0])
+            self.center.tip_mark_here()
+            mark = np.asarray(self.finish()['tip']['mark_xy'])
+            self.center.tip_view({'mark': True})
+            result = self.finish()
+            self.assertEqual(result['phase'], 'ready', result['message'])
+            self.assertEqual(result['reference_purpose'], 'centering')
+            np.testing.assert_allclose(self.motion.xy, mark - true, atol=0.05)
+            self.start(self.mark_pixel(mark - true))
+            result = self.finish()
+            self.assertEqual(result['phase'], 'success', result['message'])
+            self.assertIn('针尖到相机中心', result['message'])
+            result = self.center.tip_record()
+            self.assertEqual(len(result['tip']['samples_mm']), 2)
+            self.assertLess(result['tip']['spread_mm'], 0.03)
+            np.testing.assert_allclose(result['tip']['offset_mm'], true, atol=0.03)
+            self.assert_same_final_direction()
+            saved = json.loads((Path(self.tmp.name) / 'tip_offset.json').read_text(encoding='utf-8'))
+            np.testing.assert_allclose(saved['offset_mm'], result['tip']['offset_mm'])
+            restored = hc.HeadCentering(lambda: self.camera, motion=self.motion, log_dir=self.tmp.name)
+            np.testing.assert_allclose(restored.snapshot()['tip']['offset_mm'], saved['offset_mm'])
+            self.assertEqual(restored.snapshot()['tip']['samples_mm'], [])
+            # Clearing the session keeps the saved offset in use.
+            result = self.center.tip_reset()
+            self.assertEqual(result['tip']['samples_mm'], [])
+            np.testing.assert_allclose(result['tip']['offset_mm'], true, atol=0.03)
+
+    def test_tip_go_and_view_move_by_the_offset_with_the_same_final_direction(self):
+        offset = np.asarray([6.0, -4.0])
+        with self.small_scale():
+            self.prime()
+            self.center.tip_offset = offset.copy()
+            self.start(np.asarray([WIDTH//2, HEIGHT//2]) - J @ np.asarray([-3.0, 2.0]))
+            result = self.finish()
+            self.assertEqual(result['phase'], 'success', result['message'])
+            exact = self.center.centered['xy'].copy()
+            count = len(self.motion.moves)
+            self.center.tip_go()
+            result = self.finish()
+            self.assertEqual(result['phase'], 'ready', result['message'])
+            # The tip goes to the exactly centred position, not to the last servo step.
+            np.testing.assert_allclose(self.motion.xy, exact + offset, atol=1e-9)
+            self.assertEqual(len(self.motion.moves), count + 2)
+            self.assertIsNone(result['reference_id'])
+            self.center.tip_view({})
+            result = self.finish()
+            self.assertEqual(result['phase'], 'ready', result['message'])
+            np.testing.assert_allclose(self.motion.xy, exact, atol=1e-9)
+            self.assertEqual(result['reference_purpose'], 'centering')
+            self.assert_same_final_direction()
+
+    def test_tip_actions_refuse_without_calibration_mark_or_centring(self):
+        with self.assertRaises(hc.CenterError):
+            self.center.tip_mark_here()
+        self.prime()
+        for call in (self.center.tip_go, lambda: self.center.tip_view({}), self.center.tip_record):
+            with self.assertRaises(hc.CenterError):
+                call()
+        self.center.tip_offset = np.asarray([3.0, 3.0])
+        with self.assertRaises(hc.CenterError):
+            self.center.tip_view({'mark': True})
+        self.assertEqual(self.motion.moves, [])
+        # A target outside the machine or the 105 mm reach ends before the first move.
+        self.center.tip_offset = np.asarray([150.0, 0.0])
+        self.center.tip_go()
+        self.assertEqual(self.finish()['phase'], 'error')
+        self.assertEqual(self.motion.moves, [])
+
+    def test_tip_record_needs_a_one_sided_centring_and_stop_forgets_the_mark(self):
+        self.prime()
+        self.center.tip_mark = ORIGIN + [6.0, -4.0]
+        self.start([WIDTH//2, HEIGHT//2])
+        result = self.finish()
+        self.assertEqual(result['phase'], 'success', result['message'])
+        self.assertEqual(self.motion.moves, [])
+        with self.assertRaisesRegex(hc.CenterError, '同向'):
+            self.center.tip_record()
+        self.assertEqual(self.center.tip_samples, [])
+        self.assertIsNone(self.center.stop()['tip']['mark_xy'])
+        self.assertIsNone(self.center.tip_mark)
 
 
 if __name__ == '__main__':

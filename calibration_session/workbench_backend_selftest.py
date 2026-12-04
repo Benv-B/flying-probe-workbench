@@ -172,6 +172,8 @@ class BridgeTests(unittest.TestCase):
         self.head.reference = object()
         self.head.fiducial = object()
         self.head.j, self.head.m = j, -np.linalg.inv(j)
+        self.head.one_sided = True
+        self.head.tip_mark = np.asarray([150.0, 150.0])
         self.head.update(prepared=True, reference_id="old", reference_url="old", reference_purpose="centering",
                          calibration={"source": "saved"})
         seen = []
@@ -193,6 +195,9 @@ class BridgeTests(unittest.TestCase):
         self.assertIsNone(self.head.fiducial)
         self.assertEqual(state["phase"], "idle")
         self.assertIn("标定仍然有效", state["message"])
+        # A jog between pricking the mark and centring on it keeps the mark, not the approach direction.
+        self.assertFalse(self.head.one_sided)
+        np.testing.assert_array_equal(self.head.tip_mark, [150.0, 150.0])
 
     def test_09_nudge_uses_checked_absolute_target(self):
         result = self.post("nudge", {"dx": 1.5, "dy": -.5, "f": 300})

@@ -81,6 +81,14 @@
     if (!r || !r.direct_mm || !r.one_sided_mm) return '';
     return '重复性：直接到位 X ' + num2(r.direct_mm.x) + ' / Y ' + num2(r.direct_mm.y) + ' mm；同向靠近 X ' + num2(r.one_sided_mm.x) + ' / Y ' + num2(r.one_sided_mm.y) + ' mm';
   }
+  const signed = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(3);
+  const offsetText = o => 'X ' + signed(o[0]) + ' / Y ' + signed(o[1]) + ' mm';
+  function tipText(t) {
+    if (!t || !finitePair(t.offset_mm)) return '';
+    const n = Array.isArray(t.samples_mm) ? t.samples_mm.length : 0;
+    return offsetText(t.offset_mm) + (n ? ' · 本次 ' + n + ' 次' : t.saved_at ? ' · ' + fmtTime(t.saved_at) + ' 保存' : '') +
+      (Number.isFinite(t.spread_mm) ? ' · 最大相差 ' + t.spread_mm.toFixed(3) + ' mm' : '');
+  }
   const connectedReady = () => fresh(S.bridgeAt) && machineReady(S.bridge && S.bridge.motion);
   const cameraFresh = name => fresh(S.cameraAt[name]) && cameraReady(S.cameras[name]);
   const readyManual = () => connectedReady() && fresh(S.headAt) && !busy();
@@ -133,7 +141,7 @@
     // prepared may already be true before this run (saved calibration), so only a finished prepare ends the calibrate mode
     if (previous && previous.busy && !d.busy && S.headMode === 'calibrate' && d.prepared && !['selecting', 'target_ready'].includes(d.phase)) {
       S.headMode = 'observe'; resetHeadImage(); message('局部标定通过。点击近焦画面上方的“拍图居中”，再选择焊盘。');
-    }
+    } else if (previous && previous.busy && !d.busy && !changedServer) message(d.message, ['error', 'stopped'].includes(d.phase));
     render();
   }
   function loadHeadImage() {
@@ -169,7 +177,7 @@
       applyHead(d); message(d.message || '请求已接收');
     } catch (e) {
       if (operation !== S.operation) return;
-      if (e.uncertain && ['prepare', 'start', 'repeatability'].includes(action)) S.uncertain = true;
+      if (e.uncertain && ['prepare', 'start', 'repeatability', 'tip_mark', 'tip_view', 'tip_go'].includes(action)) S.uncertain = true;
       message(e.message, true);
     } finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
@@ -278,6 +286,19 @@
     $('calibrationMessage').textContent = d && d.message || '连接近焦服务中…';
     $('calibrationInfo').textContent = calibrationText(d && d.calibration);
     $('repeatabilityInfo').textContent = repeatabilityText(d && d.repeatability);
+    const tip = d && d.tip, hasTip = !!(tip && finitePair(tip.offset_mm)), marked = !!(tip && finitePair(tip.mark_xy));
+    const headReady = ready && cameraFresh('head') && !!d && d.prepared;
+    $('tipMark').disabled = !headReady;
+    $('tipViewMark').disabled = !headReady || !hasTip || !marked;
+    $('tipRecord').disabled = !headReady || !marked || d.phase !== 'success';
+    $('tipReset').disabled = !headReady || !(marked || (tip && tip.samples_mm.length));
+    $('tipView').disabled = $('tipGo').disabled = !headReady || !hasTip;
+    $('tipBadge').textContent = hasTip ? '已标定' : '未标定';
+    $('tipBadge').className = 'mini-badge ' + (hasTip ? 'good' : '');
+    $('tipInfo').textContent = tipText(tip);
+    $('tipOffset').textContent = hasTip ? offsetText(tip.offset_mm) : '未标定';
+    $('tipMarkInfo').textContent = marked ? '已记录 X ' + tip.mark_xy[0].toFixed(2) + ' / Y ' + tip.mark_xy[1].toFixed(2) + ' mm，等待相机对准' : '尚未记录';
+    $('tipSamples').textContent = tip && tip.samples_mm.length ? tip.samples_mm.map((s, i) => '第 ' + (i + 1) + ' 次  ' + offsetText(s)).join('\n') : '';
     const v = d && d.validation;
     $('calibrationMetrics').textContent = v ? '独立误差 ' + mm(v.prediction_mm) + ' · 回程 ' + mm(v.closure_mm) : '';
     const report = $('calibrationReport'); report.hidden = true;
@@ -388,6 +409,14 @@
     if (!readyManual() || !cameraFresh('head') || !S.head || !S.head.prepared || !$('calibrationClearance').checked) return;
     $('calibrationClearance').checked = false; headAction('repeatability', { clearance_confirmed: true });
   });
+  // After the move the frozen arrival image is shown, ready for a click on the target.
+  const viewTip = body => { if (!readyManual() || !S.head) return; S.headMode = 'center'; resetHeadImage(); headAction('tip_view', body); };
+  $('tipMark').addEventListener('click', () => headAction('tip_mark'));
+  $('tipViewMark').addEventListener('click', () => viewTip({ mark: true }));
+  $('tipView').addEventListener('click', () => viewTip({}));
+  $('tipGo').addEventListener('click', () => { if (!readyManual()) return; S.headMode = 'observe'; resetHeadImage(); headAction('tip_go'); });
+  $('tipRecord').addEventListener('click', () => headAction('tip_record'));
+  $('tipReset').addEventListener('click', () => headAction('tip_reset'));
   $('calibrationClearance').addEventListener('change', render);
   $('targetRadius').addEventListener('change', () => {
     $('calibrationClearance').checked = false;
@@ -411,7 +440,7 @@
     motionAction('move', { x, y, f: S.feed });
   });
   $('moveFeed').addEventListener('input', e => { S.feed = Number(e.target.value); $('feedValue').textContent = S.feed + ' mm/min'; });
-  $('localCalibrationOpen').addEventListener('click', () => { $('localCalibration').open = true; $('localCalibration').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  for (const name of ['localCalibration', 'tipCalibration']) $(name + 'Open').addEventListener('click', () => { $(name).open = true; $(name).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   const pages = { head: '/head?embed=1', global: '/global?embed=1', calibrate: '/calibrate?embed=1' };
   let settingsPage = 'head', settingsPresentation = '', changingSettingsPresentation = false;
   const settingsHint = document.createElement('p');
