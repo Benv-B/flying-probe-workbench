@@ -39,19 +39,26 @@ class Needle:
         self.counts_per_mm = COUNTS_PER_MM
         self.limits = {name: None for name in NAMES}
         self.lower = "pcb"  # which limit stops a descent
+        self.auto_raise = True  # raise the needle before every XY move; switch off while debugging
         try:
             data = json.loads(self.limits_file.read_text(encoding="utf-8"))
             self.limits = {name: data["limits"][name] if type(data["limits"][name]) is int else None for name in NAMES}
             self.lower = data["lower"] if data["lower"] in ("pcb", "floor") else "pcb"
-        except (OSError, ValueError, KeyError, TypeError):
+            self.auto_raise = data.get("auto_raise") is not False  # a missing or odd value keeps the safe default
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
 
     def state(self):
         stop = self._stop("down")
         known = stop is not None and self.position is not None
         return {"available": (self.directory / "rack.py").is_file(), "position": self.position,
-                "limits": dict(self.limits), "lower": self.lower, "stop": stop,
+                "limits": dict(self.limits), "lower": self.lower, "stop": stop, "auto_raise": self.auto_raise,
                 "height_mm": self._depth(self.limits[stop]) - self._depth(self.position) if known else None}
+
+    def _save(self, limits, lower, auto_raise):
+        self.limits_file.parent.mkdir(parents=True, exist_ok=True)
+        self.limits_file.write_text(json.dumps({"schema": 1, "limits": limits, "lower": lower, "auto_raise": auto_raise},
+                                               indent=2), encoding="utf-8")
 
     def _rack(self, mm):
         require((self.directory / "rack.py").is_file(), f"找不到舵机脚本 {self.directory / 'rack.py'}", 503)
@@ -126,9 +133,9 @@ class Needle:
     def clear(self):
         """Before an XY move: raise the needle to the top limit unless it is already there.
 
-        Returns True when it had to move. Without the servo script or a taught top limit
-        there is nothing to check against, and the XY move goes ahead."""
-        if self.limits["top"] is None or not (self.directory / "rack.py").is_file():
+        Returns True when it had to move. With the switch off, without the servo script, or
+        without a taught top limit there is nothing to check against, and the XY move goes ahead."""
+        if not self.auto_raise or self.limits["top"] is None or not (self.directory / "rack.py").is_file():
             return False
         with self.lock:
             room = self._room("up", "top")
@@ -139,11 +146,15 @@ class Needle:
             return True
 
     def configure(self, change):
-        """Teach one limit at the current position, choose the descent limit, or forget all three."""
+        """Teach one limit at the current position, choose the descent limit, forget all three,
+        or switch the automatic raise before XY moves on or off."""
         require(self.lock.acquire(blocking=False), "针正在移动，请稍候")
         try:
-            limits, lower = dict(self.limits), self.lower
-            if change.get("clear") is True:
+            limits, lower, auto_raise = dict(self.limits), self.lower, self.auto_raise
+            if "auto_raise" in change:
+                require(type(change["auto_raise"]) is bool, "请求参数无效", 400)
+                auto_raise = change["auto_raise"]
+            elif change.get("clear") is True:
                 limits = {name: None for name in NAMES}
             elif change.get("set") in NAMES:
                 self.position = None  # always measured now, never remembered
@@ -157,9 +168,8 @@ class Needle:
                 lower = change["lower"]
             else:
                 raise CenterError("请求参数无效", 400)
-            self.limits_file.parent.mkdir(parents=True, exist_ok=True)
-            self.limits_file.write_text(json.dumps({"schema": 1, "limits": limits, "lower": lower}, indent=2), encoding="utf-8")
-            self.limits, self.lower = limits, lower
+            self._save(limits, lower, auto_raise)
+            self.limits, self.lower, self.auto_raise = limits, lower, auto_raise
             return self.state()
         finally:
             self.lock.release()

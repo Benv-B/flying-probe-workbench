@@ -166,8 +166,11 @@ test('needle controls and the three limits are on the page and use the needle en
   const dir = path.join(__dirname, '../flying_probe_vision/static');
   const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
   const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
-  for (const id of ['needleUp', 'needleDown', 'needleTopGo', 'needleStopGo', 'needleNote', 'needleInfo', 'needleTop', 'needlePcb', 'needleFloor', 'needleClear', 'needleLimits'])
+  for (const id of ['needleUp', 'needleDown', 'needleTopGo', 'needleStopGo', 'needleNote', 'needleInfo', 'needleTop', 'needlePcb', 'needleFloor', 'needleClear', 'needleLimits', 'needleAutoRaise', 'needleAutoRaiseNote'])
     assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /id="needleAutoRaise"[^>]*type="checkbox"|type="checkbox"[^>]*id="needleAutoRaise"/);
+  assert.match(js, /needleLimit\(\{ auto_raise: want \}\)/);
+  assert.match(js, /needle\.auto_raise !== false/);
   for (const name of ['top', 'pcb', 'floor']) assert.match(html, new RegExp('data-needle-set="' + name + '"'));
   for (const name of ['pcb', 'floor']) assert.match(html, new RegExp('data-needle-lower="' + name + '"'));
   assert.match(js, /request\('\/api\/workbench\/needle', 'POST', mm \? \{ direction, mm \} : \{ direction \}/);

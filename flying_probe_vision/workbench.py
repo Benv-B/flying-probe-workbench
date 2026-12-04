@@ -167,7 +167,7 @@ class Workbench:
             result = self.needle.move(direction, mm)
             return {"ok": True, "action": action, "result": result, "needle": self.needle.state()}
         if action == "needle_limit":
-            self._keys(data, ("set", "lower", "clear"))
+            self._keys(data, ("set", "lower", "clear", "auto_raise"))
             require(len(data) == 1, "请求参数无效", 400)
             return {"ok": True, "action": action, "needle": self.needle.configure(data)}
         require(self.dispatch_lock.acquire(blocking=False), "上一条运动请求仍在处理，请稍候")

@@ -219,7 +219,7 @@
     try {
       const d = await request('/api/workbench/needle_limit', 'POST', body, { 'X-Workbench-Token': S.bridge.token }, 25000);
       if (S.bridge) S.bridge.needle = d.needle;
-      message(body.set ? limitNames[body.set] + '限位已设为当前位置。' : body.clear ? '三个限位已清除，针可以自由移动。' : '下针现在停在：' + limitNames[body.lower] + '。');
+      message(body.set ? limitNames[body.set] + '限位已设为当前位置。' : body.clear ? '三个限位已清除，针可以自由移动。' : 'auto_raise' in body ? (body.auto_raise ? 'XY 移动前会自动抬针。' : '自动抬针已关闭：XY 移动前针不会自动抬起，请自己注意避让。') : '下针现在停在：' + limitNames[body.lower] + '。', 'auto_raise' in body && !body.auto_raise);
     } catch (e) { message(e.rejected ? e.message : '限位请求未确认，请重试。', true); }
     finally { S.needlePending = false; render(); kick(); }
   }
@@ -278,7 +278,12 @@
     const hasTop = !!needle && Number.isFinite(needle.limits.top);
     $('needleTopGo').disabled = !canRaise() || !hasTop; $('needleStopGo').disabled = !canLower() || !needle.stop;
     $('needleStopGo').textContent = '下到' + (needle && needle.stop === 'floor' ? '底板' : ' PCB 面');
-    $('needleNote').hidden = !needle || !needle.available || hasTop;
+    $('needleNote').hidden = !needle || !needle.available || hasTop || needle.auto_raise === false;
+    // The switch is only trustworthy when the page has a fresh needle state; otherwise it stays locked.
+    const autoRaise = !needle || needle.auto_raise !== false;
+    $('needleAutoRaise').checked = autoRaise; $('needleAutoRaise').disabled = !canRaise();
+    $('needleAutoRaiseNote').textContent = !autoRaise ? '已关闭：XY 移动前针不会自动抬起，注意避让' : hasTop ? '' : '（还没设上限，目前不起作用）';
+    $('needleAutoRaiseNote').classList.toggle('warning', !autoRaise);
     $('needleInfo').textContent = !needle ? '舵机' : !needle.available ? '未找到 rack.py' : S.needlePending ? '处理中…' :
       Number.isFinite(needle.height_mm) ? limitNames[needle.stop] + (needle.height_mm < 0 ? '下方 ' : '上方 ') + Math.abs(needle.height_mm).toFixed(2) + ' mm' : Number.isFinite(needle.position) ? '舵机位置 ' + needle.position : '舵机';
     const limits = needle && needle.limits || {}, taught = Object.keys(limitNames).filter(name => Number.isFinite(limits[name]));
@@ -485,6 +490,8 @@
   document.querySelectorAll('[data-needle-lower]').forEach(b => b.addEventListener('click', () => needleLimit({ lower: b.dataset.needleLower })));
   document.querySelectorAll('[data-needle-set]').forEach(b => b.addEventListener('click', () => needleLimit({ set: b.dataset.needleSet })));
   $('needleClear').addEventListener('click', () => needleLimit({ clear: true }));
+  // A checkbox shows the server's value, not the click: put it back until the server confirms.
+  $('needleAutoRaise').addEventListener('change', e => { const want = e.target.checked; e.target.checked = !want; needleLimit({ auto_raise: want }); });
   document.querySelectorAll('[data-jog]').forEach(b => b.addEventListener('click', () => { const [x, y] = b.dataset.jog.split(',').map(Number); motionAction('nudge', { dx: x * S.step, dy: y * S.step, f: Math.min(S.feed, 1500) }); }));
   $('moveForm').addEventListener('submit', e => {
     e.preventDefault(); if (!readyManual()) return;

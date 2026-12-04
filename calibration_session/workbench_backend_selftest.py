@@ -551,6 +551,75 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.rack.calls, [])
         self.assertEqual(self.post("needle", {"direction": "up", "mm": 1}).status_code, 200)
 
+    def test_35_auto_raise_switch_defaults_on_and_is_validated(self):
+        self.assertTrue(self.needle_state()["auto_raise"])
+        for body in ({"auto_raise": "false"}, {"auto_raise": 0}, {"auto_raise": None}, {"auto_raise": False, "clear": True},
+                     {"auto_raise": False, "set": "top"}):
+            self.assertEqual(self.post("needle_limit", body).status_code, 400, body)
+        self.assertTrue(self.needle_state()["auto_raise"])
+        self.assertEqual(self.rack.calls, [])
+
+    def test_36_with_auto_raise_off_xy_moves_without_touching_the_servo(self):
+        self.teach()  # the needle is on the PCB, a raise would be needed
+        calls = len(self.rack.calls)
+        off = self.post("needle_limit", {"auto_raise": False})
+        self.assertEqual(off.status_code, 200)
+        self.assertFalse(off.get_json()["needle"]["auto_raise"])
+        self.assertEqual(off.get_json()["needle"]["limits"], {"top": 1000, "pcb": 2013, "floor": 2100})  # limits kept
+        for action, body in (("move", {"x": 20, "y": 30}), ("nudge", {"dx": 1, "dy": 0}), ("home", {}),
+                             ("global_move", {"px": [5, 6], "resolution": [1920, 1080], "revision": 7})):
+            result = self.post(action, body)
+            self.assertEqual(result.status_code, 200, (action, result.get_json()))
+            self.assertFalse(result.get_json()["needle_raised"], action)
+        self.assertEqual(len(self.rack.calls), calls)  # no servo command at all
+        self.assertEqual(self.rack.position, 2013)  # the needle stayed down
+        # A servo that cannot move no longer blocks XY while the switch is off.
+        self.rack.fail = True
+        self.assertEqual(self.post("move", {"x": 21, "y": 31}).status_code, 200)
+        # The head operations' hook is the same method and honours the same switch.
+        self.rack.fail = False
+        self.assertFalse(self.needle.clear())
+        self.assertEqual(len(self.rack.calls), calls)
+
+    def test_37_turning_auto_raise_back_on_restores_the_raise_and_survives_a_restart(self):
+        self.teach()
+        self.post("needle_limit", {"auto_raise": False})
+        reloaded = nd.Needle(directory=self.needle.directory, limits_file=self.limits_file, run=self.rack)
+        self.assertFalse(reloaded.auto_raise)
+        self.assertEqual(reloaded.limits, self.needle.limits)
+        on = self.post("needle_limit", {"auto_raise": True})
+        self.assertTrue(on.get_json()["needle"]["auto_raise"])
+        self.assertTrue(self.post("move", {"x": 20, "y": 30}).get_json()["needle_raised"])  # raised again
+        self.assertTrue(nd.Needle(directory=self.needle.directory, limits_file=self.limits_file, run=self.rack).auto_raise)
+        # Clearing the limits or choosing the stop does not flip the switch.
+        self.post("needle_limit", {"auto_raise": False})
+        self.assertFalse(self.post("needle_limit", {"clear": True}).get_json()["needle"]["auto_raise"])
+        self.assertFalse(self.post("needle_limit", {"lower": "floor"}).get_json()["needle"]["auto_raise"])
+
+    def test_38_an_old_or_damaged_limits_file_keeps_auto_raise_on(self):
+        for content in ('{"schema": 1, "limits": {"top": 1000, "pcb": 2013, "floor": 2100}, "lower": "pcb"}',
+                        '{"schema": 1, "limits": {"top": 1000, "pcb": 2013, "floor": 2100}, "lower": "pcb", "auto_raise": "no"}',
+                        '{"schema": 1, "limits": {"top": 1000, "pcb": 2013, "floor": 2100}, "lower": "pcb", "auto_raise": 0}'):
+            self.limits_file.write_text(content, encoding="utf-8")
+            loaded = nd.Needle(directory=self.needle.directory, limits_file=self.limits_file, run=self.rack)
+            self.assertTrue(loaded.auto_raise, content)
+            self.assertEqual(loaded.limits["top"], 1000)
+        self.limits_file.write_text("not json", encoding="utf-8")
+        self.assertTrue(nd.Needle(directory=self.needle.directory, limits_file=self.limits_file, run=self.rack).auto_raise)
+
+    def test_39_head_operations_skip_the_raise_when_auto_raise_is_off(self):
+        self.teach()
+        self.post("needle_limit", {"auto_raise": False})
+        calls = len(self.rack.calls)
+        self.head.last_xy = np.array([150., 150.])
+        self.head.origin = self.head.last_xy.copy()
+        self.head.camera = lambda: None
+        self.head.status = lambda: ({}, np.array([150., 150.]))
+        self.head.motion.move = lambda target, feed: (_ for _ in ()).throw(hc.CenterError("stop here"))
+        with self.assertRaises(hc.CenterError):
+            self.head.move_step([150.5, 150.])  # the real hook, which is Needle.clear
+        self.assertEqual(len(self.rack.calls), calls)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
