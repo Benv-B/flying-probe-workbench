@@ -413,9 +413,10 @@ class BridgeTests(unittest.TestCase):
 
     def test_25_needle_rejects_bad_requests_and_reports_a_failed_script(self):
         for body in ({"direction": "sideways", "mm": 1}, {"direction": "up", "mm": 0}, {"direction": "up", "mm": 10.5},
-                     {"direction": "up", "mm": "1"}, {"direction": "up", "mm": True}, {"direction": "up"},
+                     {"direction": "up", "mm": "1"}, {"direction": "up", "mm": True}, {"mm": 1},
                      {"direction": "up", "mm": 1, "f": 9}):
             self.assertEqual(self.post("needle", body).status_code, 400, body)
+        self.assertEqual(self.post("needle", {"direction": "up"}).status_code, 409)  # no limit to travel to
         self.assertEqual(self.client.post("/api/workbench/needle", json={"direction": "up", "mm": 1}).status_code, 403)
         for body in ({}, {"set": "middle"}, {"set": "top", "clear": True}, {"lower": "top"}, {"clear": False}):
             self.assertEqual(self.post("needle_limit", body).status_code, 400, body)
@@ -485,6 +486,64 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.rack.calls[0], ["rack.py", "move", "0.000", "--delay", "0"])
         self.assertEqual(down["result"]["limit"], "pcb")
         self.assertTrue(2011 <= self.rack.position <= 2013)
+
+    def test_30_one_click_travels_to_the_limit(self):
+        self.teach()
+        up = self.post("needle", {"direction": "up"}).get_json()
+        self.assertEqual((up["result"]["limit"], up["needle"]["position"]), ("top", 1000))
+        down = self.post("needle", {"direction": "down"}).get_json()
+        self.assertEqual(down["result"]["limit"], "pcb")
+        self.assertTrue(2011 <= self.rack.position <= 2013)
+        self.assertEqual(self.post("needle", {"direction": "down"}).status_code, 409)
+
+    def test_31_xy_moves_raise_the_needle_to_the_top_first(self):
+        self.teach()  # leaves the needle on the PCB
+        self.rack.calls.clear()
+        moved = self.post("move", {"x": 20, "y": 30})
+        self.assertEqual(moved.status_code, 200, moved.get_json())
+        self.assertTrue(moved.get_json()["needle_raised"])
+        self.assertEqual(self.rack.calls, [["rack.py", "move", "-18.647", "--delay", "0"]])
+        self.assertEqual(self.rack.position, 1000)
+        self.assertEqual([path for path, _ in self.motion.posts], ["/api/move"])
+        # Already up: nothing more is sent to the servo, whatever the XY action.
+        for action, body in (("nudge", {"dx": 1, "dy": 0}), ("home", {}), ("global_move", {"px": [5, 6], "resolution": [1920, 1080], "revision": 7})):
+            result = self.post(action, body)
+            self.assertEqual(result.status_code, 200, result.get_json())
+            self.assertFalse(result.get_json()["needle_raised"])
+        self.assertEqual(len(self.rack.calls), 1)
+
+    def test_32_xy_is_refused_when_the_needle_cannot_be_raised(self):
+        self.teach()
+        self.rack.fail = True
+        for action, body in (("move", {"x": 20, "y": 30}), ("nudge", {"dx": 1, "dy": 0}), ("home", {})):
+            self.assertEqual(self.post(action, body).status_code, 503, action)
+        self.assertEqual(self.motion.posts, [])
+        self.assertFalse(self.head.state["busy"])
+        self.assertEqual(self.post("unlock").status_code, 200)  # unlocking does not move
+
+    def test_33_without_a_top_limit_xy_moves_as_before(self):
+        self.assertEqual(self.post("move", {"x": 20, "y": 30}).status_code, 200)
+        self.assertEqual(self.rack.calls, [])
+
+    def test_34_head_operations_raise_the_needle_before_their_first_move(self):
+        self.assertEqual(self.head.clear_needle, self.needle.clear)
+        calls = []
+        self.head.clear_needle = lambda: calls.append("raise")
+        self.head.last_xy = np.array([150., 150.])
+        self.head.origin = self.head.last_xy.copy()
+        self.head.camera = lambda: None
+        self.head.status = lambda: ({}, np.array([150., 150.]))
+        self.head.motion.move = lambda target, feed: (_ for _ in ()).throw(hc.CenterError("stop here"))
+        for _ in range(2):
+            with self.assertRaises(hc.CenterError):
+                self.head.move_step([150.5, 150.])
+        self.assertEqual(calls, ["raise"])  # once per operation
+        with self.head.lock:
+            self.head._begin("tip_moving", "…", lambda: None)
+            self.assertFalse(self.head.needle_cleared)
+        for worker in threading.enumerate():
+            if worker.name == "head-centering":
+                worker.join(5)
 
     def test_29_lowering_waits_for_the_head_but_raising_does_not(self):
         self.head.update(busy=True)

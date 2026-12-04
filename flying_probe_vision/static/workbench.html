@@ -25,11 +25,11 @@
     <div class="camera-grid" id="cameraGrid" data-layout="both">
       <section class="camera-card" id="globalCard" aria-label="全局相机">
         <div class="camera-heading">
-          <div class="camera-title"><span class="step-tag">1</span><div><h2>全局相机</h2><span class="subtle">粗定位 · 拍图后点哪走哪</span></div></div>
-          <div class="camera-actions"><button id="globalLive" type="button" hidden>返回实时</button><button id="globalRefresh" type="button" hidden>重新识别标定码</button><button id="globalCapture" class="primary" type="button" disabled>拍图定位</button></div>
+          <div class="camera-title"><span class="step-tag">1</span><div><h2>全局相机</h2><span class="subtle">粗定位 · 点哪走哪</span></div></div>
+          <div class="camera-actions"><button id="globalRefresh" type="button" hidden>重新识别标定码</button><button id="globalTarget" class="primary" type="button" aria-pressed="false" disabled>点击移动</button></div>
         </div>
-        <div class="image-viewport" id="globalViewport" tabindex="0" aria-label="全局画面；拍图定位后可点击移动">
-          <div class="image-layer" id="globalLayer"><img id="globalVideo" src="/stream_global.mjpg?preview=1" draggable="false" alt="全局相机实时画面"><img id="globalReference" draggable="false" alt="全局定位参考图" hidden><canvas id="globalOverlay"></canvas></div>
+        <div class="image-viewport" id="globalViewport" tabindex="0" aria-label="全局画面；开启点击移动后，点击画面会移动机器">
+          <div class="image-layer" id="globalLayer"><img id="globalVideo" src="/stream_global.mjpg?preview=1" draggable="false" alt="全局相机实时画面"><canvas id="globalOverlay"></canvas></div>
           <span class="image-label" id="globalViewLabel">实时 · 仅观察</span><div class="camera-placeholder" id="globalPlaceholder">连接全局相机…</div>
         </div>
         <div class="camera-foot"><span id="globalHint" role="status">正在检查相机和标定…</span><div class="zoom-controls" role="group" aria-label="全局缩放"><button data-zoom-camera="global" data-zoom="1" aria-pressed="true">1×</button><button data-zoom-camera="global" data-zoom="2" aria-pressed="false">2×</button><button data-zoom-camera="global" data-zoom="4" aria-pressed="false">4×</button></div></div>
@@ -70,7 +70,7 @@
         <div class="cal-step"><span class="step-number">3</span><div><h3>PCB 面</h3><p>先抬针，放上 PCB，再用小步距降到刚碰到板面。平时下针停在这里；换了厚度不同的板要重设。</p><div class="cal-actions"><button data-needle-set="pcb" type="button" disabled>设为当前位置</button><button id="needleClear" type="button" disabled>清除全部限位</button></div><span id="needlePcb" class="subtle">未设置</span></div></div>
       </div>
     </details>
-    <p class="footnote">默认只观察，进入定位模式后点击才会移动。居中对准的是相机中心；要让针尖落到同一点，再点右侧“针尖到相机中心”。</p>
+    <p class="footnote">默认只观察：全局画面开启“点击移动”、近焦画面“拍图居中”后，点击才会移动。设了针的上限后，每次 XY 移动前针会先自动抬到上限。居中对准的是相机中心；要让针尖落到同一点，再点右侧“针尖到相机中心”。</p>
   </section>
   <aside class="motion-panel" aria-label="运动控制">
     <div class="panel-heading"><h2>运动控制</h2><span id="machineState" class="mini-badge">连接中</span></div>
@@ -91,7 +91,9 @@
       <h3>针 Z <span id="needleInfo" class="subtle">舵机</span></h3>
       <div class="step-options" role="group" aria-label="针的步距"><button data-needle-step="0.1">0.1</button><button data-needle-step="0.5">0.5</button><button data-needle-step="1" aria-pressed="true">1</button><button data-needle-step="5">5</button><button data-needle-step="10">10</button><span>mm</span></div>
       <div class="tip-actions"><button id="needleUp" type="button" disabled>▲ 抬针</button><button id="needleDown" type="button" disabled>▼ 下针</button></div>
+      <div class="tip-actions"><button id="needleTopGo" type="button" disabled>抬到上限</button><button id="needleStopGo" type="button" disabled>下到 PCB 面</button></div>
       <div class="needle-stop"><span class="subtle">下针停在</span><div class="segmented" role="group" aria-label="下针停在哪个限位"><button data-needle-lower="pcb" aria-pressed="true" disabled>PCB 面</button><button data-needle-lower="floor" aria-pressed="false" disabled>底板</button></div></div>
+      <span id="needleNote" class="subtle warning" hidden>还没设上限：XY 移动前不会自动抬针</span>
     </div>
     <form id="moveForm" class="control-section"><h3>移动到坐标</h3><div class="coordinate-inputs"><label>X<input id="moveX" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><label>Y<input id="moveY" type="number" min="1" max="299" step="0.01" placeholder="1–299" required></label><button id="moveButton" type="submit" class="primary" disabled>移动</button></div></form>
     <div class="control-section"><label class="feed-label" for="moveFeed">移动速度 <span id="feedValue">1500 mm/min</span></label><input id="moveFeed" type="range" min="300" max="6000" step="100" value="1500"></div>

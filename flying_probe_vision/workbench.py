@@ -19,6 +19,7 @@ class Workbench:
         self.controller = controller
         self.motion = motion or MotionHTTP()
         self.needle = needle or Needle()
+        controller.clear_needle = self.needle.clear  # head operations raise the needle before their first move
         self.token = secrets.token_urlsafe(32)
         self.dispatch_lock = threading.Lock()
 
@@ -156,8 +157,9 @@ class Workbench:
         if action == "needle":
             # The servo is independent of the XY controller. Raising is always allowed;
             # lowering waits until no head operation is running.
-            self._keys(data, ("direction", "mm"), ("direction", "mm"))
-            direction, mm = data["direction"], self._number(data["mm"], "移动量")
+            # Without mm the needle travels all the way to the limit in that direction.
+            self._keys(data, ("direction", "mm"), ("direction",))
+            direction, mm = data["direction"], self._number(data["mm"], "移动量") if "mm" in data else None
             if direction != "up":
                 with self.controller.lock:
                     require(not self.controller.state["busy"] and not self.controller.stopping,
@@ -179,6 +181,7 @@ class Workbench:
                 reserved = True
             # Reserve the controller, but never hold its state lock across HTTP:
             # head_center.stop() must remain able to cancel and stop immediately.
+            raised = action != "unlock" and self.needle.clear()
             self._connect()
             status = self._get("/api/status")
             path, payload = self._payload(action, data, status)
@@ -207,7 +210,7 @@ class Workbench:
                 raise CenterError("运动回复丢失，已请求停止；本次指令不会重发，请检查并重新回零", 503) from None
             require(not self.controller.cancel.is_set(), "操作已被停止")
             require(result.get("ok") is True, str(result.get("error") or "运动请求被拒绝"))
-            return {"ok": True, "action": action, "result": result}
+            return {"ok": True, "action": action, "result": result, "needle_raised": raised}
         finally:
             if reserved:
                 with self.controller.lock:

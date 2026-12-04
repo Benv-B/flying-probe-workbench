@@ -61,17 +61,27 @@ test('null, expired and nonfinite reference deadlines are rejected', () => {
   }
 });
 const mapping = { ready: true, revision: 7, resolution: [1920, 1080] };
-const globalRef = { loaded: true, revision: 7, size: [1920, 1080], expires: now + 120000 };
-test('global capture binds its calibration revision and physical resolution', () => {
-  assert.equal(L.globalReferenceValid(globalRef, mapping, camera, now), true);
-  assert.equal(L.globalReferenceValid(globalRef, { ...mapping, revision: 8 }, camera, now), false);
-  assert.equal(L.globalReferenceValid(globalRef, { ...mapping, resolution: [1280, 720] }, camera, now), false);
+test('a click on the live global view needs a ready mapping for the same camera resolution', () => {
+  assert.equal(L.globalTargetReady(mapping, camera), true);
+  assert.equal(L.globalTargetReady({ ...mapping, resolution: [1280, 720] }, camera), false);
+  assert.equal(L.globalTargetReady({ ...mapping, revision: null }, camera), false);
 });
-test('global capture never remains armed after calibration or camera loss', () => {
-  assert.equal(L.globalReferenceValid(globalRef, { ...mapping, ready: false }, camera, now), false);
-  assert.equal(L.globalReferenceValid(globalRef, mapping, { ...camera, running: false }, now), false);
-  assert.equal(L.globalReferenceValid(globalRef, mapping, camera, globalRef.expires), false);
-  assert.equal(L.globalReferenceValid({ ...globalRef, loaded: false }, mapping, camera, now), false);
+test('global click-to-move is never armed after calibration or camera loss', () => {
+  assert.equal(L.globalTargetReady({ ...mapping, ready: false }, camera), false);
+  assert.equal(L.globalTargetReady(null, camera), false);
+  assert.equal(L.globalTargetReady(mapping, { ...camera, running: false }), false);
+  assert.equal(L.globalTargetReady(mapping, null), false);
+});
+test('global click-to-move works on the live view, stays on after a move and sends the current mapping', () => {
+  const dir = path.join(__dirname, '../flying_probe_vision/static');
+  const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
+  assert.match(html, /id="globalTarget"[^>]*disabled/);
+  assert.doesNotMatch(html, /globalCapture|globalReference/);
+  assert.match(js, /motionAction\('global_move', \{ px: g\.point, resolution: mapping\.resolution, revision: mapping\.revision/);
+  // Only a stop, the settings dialog or the button itself leave the mode; a move does not.
+  const motion = js.slice(js.indexOf('async function motionAction'), js.indexOf('async function needleAction'));
+  assert.doesNotMatch(motion, /observeAll\(\)|globalMode = 'observe'/);
 });
 test('landscape image in a square panel maps center correctly and excludes letterbox', () => {
   const rect = { left: 20, top: 40, width: 800, height: 800 };
@@ -156,11 +166,11 @@ test('needle controls and the three limits are on the page and use the needle en
   const dir = path.join(__dirname, '../flying_probe_vision/static');
   const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
   const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
-  for (const id of ['needleUp', 'needleDown', 'needleInfo', 'needleTop', 'needlePcb', 'needleFloor', 'needleClear', 'needleLimits'])
+  for (const id of ['needleUp', 'needleDown', 'needleTopGo', 'needleStopGo', 'needleNote', 'needleInfo', 'needleTop', 'needlePcb', 'needleFloor', 'needleClear', 'needleLimits'])
     assert.match(html, new RegExp('id="' + id + '"'));
   for (const name of ['top', 'pcb', 'floor']) assert.match(html, new RegExp('data-needle-set="' + name + '"'));
   for (const name of ['pcb', 'floor']) assert.match(html, new RegExp('data-needle-lower="' + name + '"'));
-  assert.match(js, /request\('\/api\/workbench\/needle', 'POST', \{ direction, mm \}/);
+  assert.match(js, /request\('\/api\/workbench\/needle', 'POST', mm \? \{ direction, mm \} : \{ direction \}/);
   assert.match(js, /request\('\/api\/workbench\/needle_limit', 'POST', body/);
   // The XY step buttons and the needle step buttons must not share a selector.
   assert.doesNotMatch(html, /data-step="[^"]*"[^>]*data-needle-step/);

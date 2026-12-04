@@ -22,6 +22,7 @@ UP_SIGN = -1  # rack.py: a negative distance raises the needle
 COUNTS_PER_MM = 4096 / (math.pi * 24)  # until a move reports its own ratio: 24 mm pinion, 4096 counts a turn
 MAX_STEP_MM = 10.0
 AT_LIMIT_COUNTS = 2  # the servo settles within a count or two
+RAISED_MM = 0.3  # this close to the top limit counts as raised for an XY move
 FRESH_S = 15.0  # a position older than this is read again before it is trusted
 TIMEOUT = 20.0
 NAMES = {"top": "上限", "pcb": "PCB 面", "floor": "底板"}
@@ -88,29 +89,54 @@ class Needle:
                 return name
         return None
 
-    def move(self, direction, mm):
+    def _room(self, direction, stop):
+        """Millimetres the needle can still travel in this direction before the limit."""
+        return (self._depth(self.limits[stop]) - self._depth(self._read())) * (-1 if direction == "up" else 1)
+
+    def _go(self, direction, mm):
+        done, last = self._rack((UP_SIGN if direction == "up" else -UP_SIGN) * mm)
+        self.position = None
+        require(done.returncode == 0, "舵机移动失败：" + (last or f"退出码 {done.returncode}"), 503)
+        reached = re.search(r"reached\s+(-?\d+)", done.stdout)
+        if reached:
+            self.position, self.position_time = int(reached.group(1)), time.monotonic()
+        ratio = re.search(r"start=(-?\d+)\s+target=(-?\d+)\s+\(([-+]?[\d.]+)\s*mm", done.stdout)
+        if ratio and abs(float(ratio.group(3))) >= 1:
+            self.counts_per_mm = abs((int(ratio.group(2)) - int(ratio.group(1))) / float(ratio.group(3)))
+        return last
+
+    def move(self, direction, mm=None):
+        """Jog by mm, shortened to end on a limit; without mm, travel all the way to the limit."""
         require(direction in ("up", "down"), "方向应为 up 或 down", 400)
-        require(0 < mm <= MAX_STEP_MM, f"单次移动应大于 0 且不超过 {MAX_STEP_MM:g} mm", 400)
+        require(mm is None or 0 < mm <= MAX_STEP_MM, f"单次移动应大于 0 且不超过 {MAX_STEP_MM:g} mm", 400)
         require(self.lock.acquire(blocking=False), "针正在移动，请稍候")
         try:
             wanted, stop = mm, self._stop(direction)
+            require(stop or mm is not None, "还没有设置这个方向的限位")
             if stop:
-                room = (self._depth(self.limits[stop]) - self._depth(self._read())) * (-1 if direction == "up" else 1)
+                room = self._room(direction, stop)
                 require(room * self.counts_per_mm > AT_LIMIT_COUNTS, f"已到限位（{NAMES[stop]}）")
-                mm = min(mm, math.floor(room * 1000) / 1000)
-            done, last = self._rack((UP_SIGN if direction == "up" else -UP_SIGN) * mm)
-            self.position = None
-            require(done.returncode == 0, "舵机移动失败：" + (last or f"退出码 {done.returncode}"), 503)
-            reached = re.search(r"reached\s+(-?\d+)", done.stdout)
-            if reached:
-                self.position, self.position_time = int(reached.group(1)), time.monotonic()
-            ratio = re.search(r"start=(-?\d+)\s+target=(-?\d+)\s+\(([-+]?[\d.]+)\s*mm", done.stdout)
-            if ratio and abs(float(ratio.group(3))) >= 1:
-                self.counts_per_mm = abs((int(ratio.group(2)) - int(ratio.group(1))) / float(ratio.group(3)))
-            return {"direction": direction, "mm": mm, "limit": stop if mm < wanted else None,
+                mm = math.floor(room * 1000) / 1000 if mm is None else min(mm, math.floor(room * 1000) / 1000)
+            last = self._go(direction, mm)
+            return {"direction": direction, "mm": mm, "limit": stop if wanted is None or mm < wanted else None,
                     "position": self.position, "output": last}
         finally:
             self.lock.release()
+
+    def clear(self):
+        """Before an XY move: raise the needle to the top limit unless it is already there.
+
+        Returns True when it had to move. Without the servo script or a taught top limit
+        there is nothing to check against, and the XY move goes ahead."""
+        if self.limits["top"] is None or not (self.directory / "rack.py").is_file():
+            return False
+        with self.lock:
+            room = self._room("up", "top")
+            if room <= RAISED_MM:
+                return False
+            self._go("up", math.floor(room * 1000) / 1000)
+            require(self._room("up", "top") <= RAISED_MM, "针没有抬到上限，XY 不移动", 503)
+            return True
 
     def configure(self, change):
         """Teach one limit at the current position, choose the descent limit, or forget all three."""

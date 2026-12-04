@@ -30,10 +30,10 @@
     return mode === 'calibrate' ? d.reference_purpose === 'calibration' && ['selecting', 'target_ready'].includes(d.phase)
       : mode === 'center' && d.reference_purpose === 'centering' && d.prepared === true;
   }
-  function globalReferenceValid(ref, mapping, camera, now) {
-    return !!(ref && ref.loaded && now < ref.expires && mapping && mapping.ready === true &&
-      mapping.revision === ref.revision && samePair(mapping.resolution, ref.size) &&
-      cameraReady(camera) && samePair([camera.width, camera.height], ref.size));
+  // A click on the live global view maps through the current calibration, so both must describe the same image.
+  function globalTargetReady(mapping, camera) {
+    return !!(mapping && mapping.ready === true && Number.isInteger(mapping.revision) && finitePair(mapping.resolution) &&
+      cameraReady(camera) && samePair([camera.width, camera.height], mapping.resolution));
   }
   // rect is the transformed image-layer bounds. object-fit:contain letterboxing is excluded.
   function imageGeometry(rect, width, height) {
@@ -51,7 +51,7 @@
     return !!(g && !g.dragged && event.type !== 'pointercancel' && g.id === event.pointerId &&
       g.mode === mode && g.key === key && Math.hypot(event.clientX - g.x, event.clientY - g.y) <= 6);
   }
-  const logic = { machineReady, controllerDisplay, cameraReady, referenceValid, globalReferenceValid, imageGeometry, pointFromClient, validGesture };
+  const logic = { machineReady, controllerDisplay, cameraReady, referenceValid, globalTargetReady, imageGeometry, pointFromClient, validGesture };
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
   root.WorkbenchLogic = logic;
   if (typeof document === 'undefined') return;
@@ -59,7 +59,7 @@
   const $ = id => document.getElementById(id);
   const S = { bridge: null, bridgeAt: 0, head: null, headAt: 0, cameras: { head: null, global: null }, cameraAt: { head: 0, global: 0 },
     pending: '', stopping: false, uncertain: false, epoch: 0, operation: 0, headMode: 'observe', headLoaded: null, headLoading: '', headGeneration: 0,
-    headImageError: '', globalRef: null, globalMode: 'observe', globalGeneration: 0, step: 1, feed: 1500, needleStep: 1, needlePending: false,
+    headImageError: '', globalMode: 'observe', step: 1, feed: 1500, needleStep: 1, needlePending: false,
     streamError: { head: false, global: false }, streamRetry: { head: 0, global: 0 },
     message: '', lastTarget: null, view: { global: { zoom: 1, x: 0, y: 0, gesture: null }, head: { zoom: 1, x: 0, y: 0, gesture: null } } };
   const fresh = t => t > 0 && Date.now() - t < 4500;
@@ -92,8 +92,8 @@
   const connectedReady = () => fresh(S.bridgeAt) && machineReady(S.bridge && S.bridge.motion);
   const cameraFresh = name => fresh(S.cameraAt[name]) && cameraReady(S.cameras[name]);
   const readyManual = () => connectedReady() && fresh(S.headAt) && !busy();
-  const canCaptureGlobal = () => readyManual() && cameraFresh('global') && !!(S.bridge.global_targeting && S.bridge.global_targeting.ready);
-  const canClickGlobal = () => S.globalMode === 'target' && canCaptureGlobal() && globalReferenceValid(S.globalRef, S.bridge.global_targeting, S.cameras.global, Date.now());
+  const globalMapped = () => fresh(S.bridgeAt) && cameraFresh('global') && globalTargetReady(S.bridge.global_targeting, S.cameras.global);
+  const canClickGlobal = () => S.globalMode === 'target' && readyManual() && globalMapped();
   const headReferenceCurrent = () => fresh(S.headAt) && referenceValid(S.head, S.headMode, Date.now());
   const headImageReady = () => headReferenceCurrent() && S.headLoaded === S.head.reference_id &&
     $('headReference').complete && $('headReference').naturalWidth === S.head.width && $('headReference').naturalHeight === S.head.height;
@@ -108,10 +108,9 @@
     S.headGeneration++; S.headLoaded = null; S.headLoading = ''; S.headImageError = '';
     S.view.head.gesture = null; $('headReference').hidden = true;
   }
-  function observeAll() {
-    S.headMode = 'observe'; S.globalMode = 'observe'; S.globalGeneration++; S.globalRef = null;
-    resetHeadImage(); S.view.global.gesture = null;
-  }
+  // An XY move makes the frozen head image stale; the live global view stays usable.
+  function observeHead() { S.headMode = 'observe'; resetHeadImage(); S.view.global.gesture = null; }
+  function observeAll() { observeHead(); S.globalMode = 'observe'; }
   async function request(path, method = 'GET', body, headers = {}, timeout = 5000) {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeout);
     let response;
@@ -168,7 +167,6 @@
   async function headAction(action, body = {}) {
     if (busy() || !fresh(S.headAt) || !S.head.token) return;
     if (!connectedReady() || !cameraFresh('head')) { message('请先确认近焦相机和机器已就绪、回零完成。', true); return; }
-    S.globalMode = 'observe'; S.globalRef = null; S.globalGeneration++;
     const operation = ++S.operation;
     S.pending = 'head:' + action; S.epoch++; S.view.head.gesture = null; render();
     try {
@@ -185,13 +183,14 @@
     if (busy() || !fresh(S.bridgeAt) || !S.bridge.token) return;
     if (['move', 'nudge', 'global_move'].includes(action) && !readyManual()) return;
     const operation = ++S.operation;
-    observeAll(); S.pending = action; S.epoch++; render();
+    observeHead(); S.pending = action; S.epoch++; render();
     try {
-      const d = await request('/api/workbench/' + action, 'POST', body, { 'X-Workbench-Token': S.bridge.token }, 6500);
+      // The needle may first be raised to its top limit, which takes a few seconds.
+      const d = await request('/api/workbench/' + action, 'POST', body, { 'X-Workbench-Token': S.bridge.token }, 15000);
       if (operation !== S.operation) return;
       S.headAt = 0; S.bridgeAt = 0;
       const target = d.result && d.result.xy;
-      message(action === 'home' ? '回零已启动，请等待机器状态更新。' : finitePair(target) ? '已发送目标：X ' + target[0].toFixed(2) + '，Y ' + target[1].toFixed(2) + ' mm' : '指令已接收，等待运动完成。');
+      message((d.needle_raised ? '针已先抬到上限。' : '') + (action === 'home' ? '回零已启动，请等待机器状态更新。' : finitePair(target) ? '已发送目标：X ' + target[0].toFixed(2) + '，Y ' + target[1].toFixed(2) + ' mm' : '指令已接收，等待运动完成。'));
     } catch (e) { if (operation !== S.operation) return; if (e.uncertain) S.uncertain = true; message(e.message, true); }
     finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
@@ -201,12 +200,12 @@
   const xyMoving = () => { const m = S.bridge && S.bridge.motion; return !!(m && (m.state === 'Run' || m.target != null || m.homing)); };
   const canRaise = () => fresh(S.bridgeAt) && !!(S.bridge.needle && S.bridge.needle.available) && !S.needlePending;
   const canLower = () => canRaise() && !busy() && !xyMoving();
-  async function needleAction(direction) {
+  // Without a step the needle travels all the way to the limit in that direction.
+  async function needleAction(direction, mm) {
     if (!(direction === 'up' ? canRaise() : canLower())) return;
-    const mm = S.needleStep;
     S.needlePending = true; render();
     try {
-      const d = await request('/api/workbench/needle', 'POST', { direction, mm }, { 'X-Workbench-Token': S.bridge.token }, 25000);
+      const d = await request('/api/workbench/needle', 'POST', mm ? { direction, mm } : { direction }, { 'X-Workbench-Token': S.bridge.token }, 25000);
       const r = d.result;
       if (S.bridge) S.bridge.needle = d.needle;
       message('针已' + (direction === 'up' ? '抬起 ' : '下降 ') + r.mm + ' mm' + (r.limit ? '，已到限位（' + limitNames[r.limit] + '）。' : '。'));
@@ -235,28 +234,6 @@
       S.uncertain = false; S.headAt = 0; S.bridgeAt = 0; message('已请求停止。重新操作前请回零。', true);
     } catch (e) { S.uncertain = true; message('停止未获确认：' + e.message, true); }
     finally { S.stopping = false; S.epoch++; render(); kick(); }
-  }
-  async function captureGlobal() {
-    if (!canCaptureGlobal()) return;
-    const before = S.bridge.global_targeting, revision = before.revision, size = before.resolution.slice();
-    observeAll(); const generation = ++S.globalGeneration, operation = ++S.operation;
-    S.pending = 'global:capture'; S.epoch++; render();
-    try {
-      const snap = await request('/api/global/snapshot', 'POST', {}, {}, 6000);
-      const current = await request('/api/workbench/state');
-      if (generation !== S.globalGeneration) return;
-      S.bridge = current; S.bridgeAt = Date.now();
-      if (!current.global_targeting.ready || current.global_targeting.revision !== revision || !samePair(current.global_targeting.resolution, size) || !machineReady(current.motion)) throw new Error('拍图期间机器或标定状态变化，请重新拍图');
-      const url = safeImageUrl(snap.url, '/snapshots/');
-      const preload = new Image(); preload.src = url; await preload.decode();
-      if (generation !== S.globalGeneration) return;
-      if (!samePair([preload.naturalWidth, preload.naturalHeight], size)) throw new Error('参考图尺寸与标定不一致');
-      $('globalReference').src = url; await $('globalReference').decode();
-      if (generation !== S.globalGeneration) return;
-      S.globalRef = { size, revision, expires: Date.now() + 120000, loaded: true, url };
-      S.globalMode = 'target'; message('全局定位图已拍摄。点击平台上的目标，会按已标定坐标移动。');
-    } catch (e) { if (operation === S.operation) message(e.message || '参考图加载失败，请重新拍图', true); }
-    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
   // The camera moved but the tags did not: refit from the saved tag coordinates, no jogging.
   async function refreshGlobal() {
@@ -298,6 +275,10 @@
     $('moveButton').disabled = !ready;
     const needle = bridgeFresh && S.bridge.needle;
     $('needleUp').disabled = !canRaise(); $('needleDown').disabled = !canLower();
+    const hasTop = !!needle && Number.isFinite(needle.limits.top);
+    $('needleTopGo').disabled = !canRaise() || !hasTop; $('needleStopGo').disabled = !canLower() || !needle.stop;
+    $('needleStopGo').textContent = '下到' + (needle && needle.stop === 'floor' ? '底板' : ' PCB 面');
+    $('needleNote').hidden = !needle || !needle.available || hasTop;
     $('needleInfo').textContent = !needle ? '舵机' : !needle.available ? '未找到 rack.py' : S.needlePending ? '处理中…' :
       Number.isFinite(needle.height_mm) ? limitNames[needle.stop] + (needle.height_mm < 0 ? '下方 ' : '上方 ') + Math.abs(needle.height_mm).toFixed(2) + ' mm' : Number.isFinite(needle.position) ? '舵机位置 ' + needle.position : '舵机';
     const limits = needle && needle.limits || {}, taught = Object.keys(limitNames).filter(name => Number.isFinite(limits[name]));
@@ -312,15 +293,16 @@
     $('settingsStop').disabled = S.stopping;
     $('settingsOpen').disabled = active; $('globalCalibrationOpen').disabled = active;
     cameraIndicator('global', '全局相机'); cameraIndicator('head', '近焦相机');
-    if (S.globalRef && (!globalReferenceValid(S.globalRef, mapping, S.cameras.global, Date.now()) || !cameraFresh('global'))) { S.globalMode = 'observe'; S.globalRef = null; S.globalGeneration++; }
-    const globalFrozen = S.globalMode === 'target' && !!S.globalRef && !S.pending;
-    $('globalReference').hidden = !globalFrozen; $('globalVideo').hidden = globalFrozen;
-    $('globalCapture').disabled = !canCaptureGlobal(); $('globalLive').hidden = !globalFrozen;
+    const globalArmed = S.globalMode === 'target';
+    $('globalTarget').disabled = !globalArmed && !globalMapped();
+    $('globalTarget').textContent = globalArmed ? '退出点击移动' : '点击移动';
+    $('globalTarget').className = globalArmed ? '' : 'primary';
+    $('globalTarget').setAttribute('aria-pressed', String(globalArmed));
     $('globalRefresh').hidden = !(mapping && !mapping.ready && mapping.refreshable);
     $('globalRefresh').disabled = active || !cameraFresh('global');
-    $('globalViewLabel').textContent = globalFrozen ? '冻结图 · 点击移动' : '实时 · 仅观察';
+    $('globalViewLabel').textContent = globalArmed ? '实时 · 点击移动' : '实时 · 仅观察';
     $('globalViewport').classList.toggle('armed', canClickGlobal());
-    $('globalHint').textContent = globalFrozen ? '点击目标会移动；拖动仅查看。' : !cameraFresh('global') ? '等待全局相机连接' : !mapping || !mapping.ready ? ((mapping && mapping.reason) || '正在检查全局标定') : !connectedReady() ? '机器就绪并回零后可拍图定位' : '全局标定可用 · 拍图后点击粗定位';
+    $('globalHint').textContent = !cameraFresh('global') ? '等待全局相机连接' : !mapping || !mapping.ready ? ((mapping && mapping.reason) || '正在检查全局标定') : !globalTargetReady(mapping, S.cameras.global) ? '相机分辨率与全局标定不一致，请重新标定' : !connectedReady() ? '机器就绪并回零后可点击移动' : globalArmed ? '点画面上的位置，针尖就移到那里；拖动只是查看。' : '全局标定可用 · 开启“点击移动”后点哪走哪';
     $('globalHint').classList.toggle('warning', !!(mapping && !mapping.ready));
     const headFrozen = !active && headFresh && headImageReady();
     $('headReference').hidden = !headFrozen; $('headVideo').hidden = headFrozen;
@@ -365,7 +347,6 @@
   }
   function mm(value) { return Number.isFinite(value) ? value.toFixed(3) + ' mm' : '—'; }
   function currentSize(name) {
-    if (name === 'global' && S.globalRef) return S.globalRef.size;
     if (name === 'head' && headImageReady()) return [S.head.width, S.head.height];
     const c = S.cameras[name]; return c ? [c.width, c.height] : [0, 0];
   }
@@ -406,7 +387,7 @@
       if (e.isPrimary === false || pointers.size > 1) { multiPointer = true; S.view[name].gesture = null; return; }
       if (multiPointer) return;
       const mode = name === 'global' ? S.globalMode : S.headMode;
-      const key = name === 'global' ? S.globalRef && S.globalRef.url : S.head && S.head.reference_id;
+      const key = name === 'global' ? 'live' : S.head && S.head.reference_id;
       const size = currentSize(name), point = pointFromClient(e.clientX, e.clientY, $(name + 'Layer').getBoundingClientRect(), ...size);
       S.view[name].gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, dragged: false, mode, key, point, epoch: S.epoch,
         armed: name === 'global' ? canClickGlobal() : canClickHead() };
@@ -424,11 +405,11 @@
       pointers.delete(e.pointerId);
       if (multiPointer) { if (pointers.size === 0) multiPointer = false; return; }
       const mode = name === 'global' ? S.globalMode : S.headMode;
-      const key = name === 'global' ? S.globalRef && S.globalRef.url : S.head && S.head.reference_id;
+      const key = name === 'global' ? 'live' : S.head && S.head.reference_id;
       if (!validGesture(g, e, mode, key) || !g.armed || !g.point || g.epoch !== S.epoch) return;
       if (name === 'global' && canClickGlobal()) {
-        const ref = S.globalRef; S.lastTarget = { point: g.point, at: Date.now() };
-        motionAction('global_move', { px: g.point, resolution: ref.size, revision: ref.revision, f: S.feed });
+        const mapping = S.bridge.global_targeting; S.lastTarget = { point: g.point, at: Date.now() };
+        motionAction('global_move', { px: g.point, resolution: mapping.resolution, revision: mapping.revision, f: S.feed });
       } else if (name === 'head' && canClickHead()) {
         if (S.headMode === 'calibrate') { $('calibrationClearance').checked = false; headAction('target', { reference_id: S.head.reference_id, point: g.point, radius_px: Number($('targetRadius').value) }); }
         else if (S.headMode === 'center') headAction('start', { reference_id: S.head.reference_id, point: g.point });
@@ -453,9 +434,12 @@
     document.querySelectorAll('button[data-layout]').forEach(n => n.setAttribute('aria-pressed', String(n === b)));
     requestAnimationFrame(() => { ['head', 'global'].forEach(transform); drawOverlays(); });
   }));
-  $('globalCapture').addEventListener('click', captureGlobal);
+  $('globalTarget').addEventListener('click', () => {
+    if (S.globalMode === 'target') S.globalMode = 'observe';
+    else if (globalMapped()) { S.globalMode = 'target'; message('点击移动已开启：点全局画面上的位置，针尖就移到那里。'); }
+    S.view.global.gesture = null; S.epoch++; render();
+  });
   $('globalRefresh').addEventListener('click', refreshGlobal);
-  $('globalLive').addEventListener('click', () => { S.globalMode = 'observe'; S.globalRef = null; S.globalGeneration++; render(); });
   $('headLive').addEventListener('click', () => { if (busy()) return; S.headMode = 'observe'; resetHeadImage(); render(); });
   $('headCenterMode').addEventListener('click', () => { if (!readyManual() || !S.head || !S.head.prepared) return; S.headMode = 'center'; resetHeadImage(); headAction('capture'); });
   $('headSelection').addEventListener('click', () => { if (!readyManual()) return; S.headMode = 'calibrate'; resetHeadImage(); $('calibrationClearance').checked = false; headAction('selection'); });
@@ -494,8 +478,10 @@
     S.needleStep = Number(b.dataset.needleStep);
     document.querySelectorAll('[data-needle-step]').forEach(n => n.setAttribute('aria-pressed', String(n === b)));
   }));
-  $('needleUp').addEventListener('click', () => needleAction('up'));
-  $('needleDown').addEventListener('click', () => needleAction('down'));
+  $('needleUp').addEventListener('click', () => needleAction('up', S.needleStep));
+  $('needleDown').addEventListener('click', () => needleAction('down', S.needleStep));
+  $('needleTopGo').addEventListener('click', () => needleAction('up'));
+  $('needleStopGo').addEventListener('click', () => needleAction('down'));
   document.querySelectorAll('[data-needle-lower]').forEach(b => b.addEventListener('click', () => needleLimit({ lower: b.dataset.needleLower })));
   document.querySelectorAll('[data-needle-set]').forEach(b => b.addEventListener('click', () => needleLimit({ set: b.dataset.needleSet })));
   $('needleClear').addEventListener('click', () => needleLimit({ clear: true }));

@@ -331,6 +331,8 @@ class HeadCentering:
         self.tip_mark = None
         self.centered = None
         self.one_sided = False       # the head stands where an approach() left it
+        self.clear_needle = None     # set by the workbench: raises the needle before an XY move
+        self.needle_cleared = False
         self._load_calibration()
         try:
             data = json.loads((self.log_dir/"tip_offset.json").read_text(encoding="utf-8"))
@@ -517,6 +519,9 @@ class HeadCentering:
         distance = float(np.linalg.norm(target-start))
         require(distance <= limit+1e-6, f"单步移动超出 {limit:g} mm")
         self.record(kind="move", from_xy=start.tolist(), to_xy=target.tolist(), feed=feed)
+        if self.clear_needle and not self.needle_cleared:  # once per operation: lowering is refused while busy
+            self.clear_needle()
+            self.needle_cleared = True
         self._check()
         self.pending = True  # Set before POST: a timeout can still mean the move was accepted.
         self.one_sided = False
@@ -847,6 +852,7 @@ class HeadCentering:
         self.deadline = time.monotonic()+{"preparing": 900, "diagnosing": 300, "centering": 240,
                                           "tip_moving": 60}.get(phase, 30)
         self.operation = phase
+        self.needle_cleared = False
         self.update(busy=True, phase=phase, message=message, history=[])
         threading.Thread(target=self._run, args=(worker,), daemon=True, name="head-centering").start()
 
