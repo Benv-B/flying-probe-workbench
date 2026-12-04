@@ -63,7 +63,25 @@
     streamError: { head: false, global: false }, streamRetry: { head: 0, global: 0 },
     message: '', lastTarget: null, view: { global: { zoom: 1, x: 0, y: 0, gesture: null }, head: { zoom: 1, x: 0, y: 0, gesture: null } } };
   const fresh = t => t > 0 && Date.now() - t < 4500;
-  const busy = () => !!(S.pending || S.stopping || S.uncertain || (S.head && S.head.busy) || (S.bridge && S.bridge.head_busy));
+  const headBusy = () => !!(S.head && (S.head.busy || S.head.phase === 'diagnosing'));
+  const busy = () => !!(S.pending || S.stopping || S.uncertain || headBusy() || (S.bridge && S.bridge.head_busy));
+  // Something is moving or changing: poll fast so the controls unlock as soon as it is over.
+  const inProgress = () => { const m = S.bridge && S.bridge.motion;
+    return !!(m && (m.state === 'Run' || m.target != null || m.homing || m.initializing)) || headBusy() || !!(S.bridge && S.bridge.head_busy); };
+  const errorText = d => d && Number.isFinite(d.error_px) && Number.isFinite(d.error_mm) ? '（误差 ' + d.error_px.toFixed(2) + ' px / ' + d.error_mm.toFixed(3) + ' mm）' : '';
+  const fmtTime = v => { const t = typeof v === 'number' ? new Date(v < 1e12 ? v * 1000 : v) : new Date(v); if (isNaN(t)) return '';
+    const p = n => String(n).padStart(2, '0'); return p(t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes()); };
+  const num2 = v => Number.isFinite(v) ? v.toFixed(2) : '—';
+  function calibrationText(c) {
+    if (!c) return '';
+    const when = c.saved_at ? fmtTime(c.saved_at) : '';
+    const text = '标定：' + (Number.isFinite(c.px_per_mm) ? c.px_per_mm.toFixed(1) + ' px/mm' : '—') + (c.source === 'saved' ? ' · ' + when + ' 保存' : c.source === 'session' ? ' · 本次标定' : '');
+    return Array.isArray(c.warnings) && c.warnings.length ? text + ' · ' + c.warnings.join('；') : text;
+  }
+  function repeatabilityText(r) {
+    if (!r || !r.direct_mm || !r.one_sided_mm) return '';
+    return '重复性：直接到位 X ' + num2(r.direct_mm.x) + ' / Y ' + num2(r.direct_mm.y) + ' mm；同向靠近 X ' + num2(r.one_sided_mm.x) + ' / Y ' + num2(r.one_sided_mm.y) + ' mm';
+  }
   const connectedReady = () => fresh(S.bridgeAt) && machineReady(S.bridge && S.bridge.motion);
   const cameraFresh = name => fresh(S.cameraAt[name]) && cameraReady(S.cameras[name]);
   const readyManual = () => connectedReady() && fresh(S.headAt) && !busy();
@@ -113,8 +131,9 @@
     if (!changedServer && previous && Number.isFinite(previous.revision) && d.revision < previous.revision) return;
     if (changedServer || !previous || previous.reference_id !== d.reference_id || previous.reference_purpose !== d.reference_purpose) resetHeadImage();
     S.head = d; S.headAt = Date.now();
-    if (previous && previous.busy && !d.busy && S.headMode === 'calibrate' && d.prepared) {
-      S.headMode = 'observe'; resetHeadImage(); message('局部标定通过。点击近焦画面上方的“拍图居中”，再选择焊盘。');
+    // prepared may already be true before this run (saved calibration), so only a finished prepare ends the calibrate mode
+    if (previous && previous.busy && !d.busy && S.headMode === 'calibrate' && d.prepared && !['selecting', 'target_ready'].includes(d.phase)) {
+      S.headMode = 'observe'; resetHeadImage(); message('局部标定通过' + errorText(d) + '。点击近焦画面上方的“拍图居中”，再选择焊盘。');
     }
     render();
   }
@@ -148,12 +167,12 @@
     try {
       const d = await request('/api/head/center/' + action, 'POST', body, { 'X-Center-Token': S.head.token }, 6500);
       if (operation !== S.operation) return;
-      applyHead(d); message(d.message || '请求已接收');
+      applyHead(d); message((d.message || '请求已接收') + errorText(d));
     } catch (e) {
       if (operation !== S.operation) return;
-      if (e.uncertain && ['prepare', 'start'].includes(action)) S.uncertain = true;
+      if (e.uncertain && ['prepare', 'start', 'repeatability'].includes(action)) S.uncertain = true;
       message(e.message, true);
-    } finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } }
+    } finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
   async function motionAction(action, body = {}) {
     if (busy() || !fresh(S.bridgeAt) || !S.bridge.token) return;
@@ -167,7 +186,7 @@
       const target = d.result && d.result.xy;
       message(action === 'home' ? '回零已启动，请等待机器状态更新。' : finitePair(target) ? '已发送目标：X ' + target[0].toFixed(2) + '，Y ' + target[1].toFixed(2) + ' mm' : '指令已接收，等待运动完成。');
     } catch (e) { if (operation !== S.operation) return; if (e.uncertain) S.uncertain = true; message(e.message, true); }
-    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } }
+    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
   async function emergencyStop() {
     if (S.stopping) return;
@@ -179,7 +198,7 @@
       await request('/api/workbench/stop', 'POST', {}, { 'X-Workbench-Token': token }, 7500);
       S.uncertain = false; S.headAt = 0; S.bridgeAt = 0; message('已请求停止。重新操作前请回零。', true);
     } catch (e) { S.uncertain = true; message('停止未获确认：' + e.message, true); }
-    finally { S.stopping = false; S.epoch++; render(); }
+    finally { S.stopping = false; S.epoch++; render(); kick(); }
   }
   async function captureGlobal() {
     if (!canCaptureGlobal()) return;
@@ -201,7 +220,7 @@
       S.globalRef = { size, revision, expires: Date.now() + 120000, loaded: true, url };
       S.globalMode = 'target'; message('全局定位图已拍摄。点击平台上的目标，会按已标定坐标移动。');
     } catch (e) { if (operation === S.operation) message(e.message || '参考图加载失败，请重新拍图', true); }
-    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } }
+    finally { if (operation === S.operation) { S.pending = ''; S.epoch++; render(); } kick(); }
   }
   function cameraIndicator(name, label) {
     const c = S.cameras[name], ready = cameraFresh(name);
@@ -243,6 +262,7 @@
     $('headReference').hidden = !headFrozen; $('headVideo').hidden = headFrozen;
     $('headLive').hidden = S.headMode === 'observe';
     $('headCenterMode').disabled = !ready || !cameraFresh('head') || !d || !d.prepared;
+    $('headDiagnose').disabled = !ready || !cameraFresh('head') || !d || !d.prepared || !$('calibrationClearance').checked;
     $('headSelection').disabled = !ready || !cameraFresh('head');
     const canPrepare = canClickHead() && S.headMode === 'calibrate' && d.phase === 'target_ready' && d.calibration_target;
     $('headPrepare').disabled = !canPrepare || !$('calibrationClearance').checked;
@@ -256,7 +276,9 @@
     $('calibrationBadge').className = 'mini-badge ' + (d && d.prepared ? 'good' : '');
     const target = d && d.calibration_target;
     $('targetSummary').textContent = target && finitePair(target.point_px) ? '已选 (' + target.point_px.map(v => v.toFixed(1)).join(', ') + ') px' : '尚未选点';
-    $('calibrationMessage').textContent = d && d.message || '连接近焦服务中…';
+    $('calibrationMessage').textContent = d && d.message ? d.message + errorText(d) : '连接近焦服务中…';
+    $('calibrationInfo').textContent = calibrationText(d && d.calibration);
+    $('repeatabilityInfo').textContent = repeatabilityText(d && d.repeatability);
     const v = d && d.validation;
     $('calibrationMetrics').textContent = v ? '独立误差 ' + mm(v.prediction_mm) + ' · 回程 ' + mm(v.closure_mm) : '';
     const report = $('calibrationReport'); report.hidden = true;
@@ -363,6 +385,10 @@
     if (!canClickHead() || S.headMode !== 'calibrate' || S.head.phase !== 'target_ready' || !$('calibrationClearance').checked) return;
     $('calibrationClearance').checked = false; headAction('prepare', { reference_id: S.head.reference_id, clearance_confirmed: true });
   });
+  $('headDiagnose').addEventListener('click', () => {
+    if (!readyManual() || !cameraFresh('head') || !S.head || !S.head.prepared || !$('calibrationClearance').checked) return;
+    $('calibrationClearance').checked = false; headAction('repeatability', { clearance_confirmed: true });
+  });
   $('calibrationClearance').addEventListener('change', render);
   $('targetRadius').addEventListener('change', () => {
     $('calibrationClearance').checked = false;
@@ -436,23 +462,36 @@
     // A queued close event from a modality switch must not erase the newly reopened page.
     if (changingSettingsPresentation || $('settingsDialog').open) return;
     settingsPresentation = ''; $('settingsDialog').classList.remove('docked-calibration'); settingsHint.hidden = true;
-    $('settingsFrame').src = 'about:blank'; $('settingsFrame').hidden = true; S.headAt = 0; S.bridgeAt = 0; render();
+    $('settingsFrame').src = 'about:blank'; $('settingsFrame').hidden = true; S.headAt = 0; S.bridgeAt = 0; render(); kick();
   });
   window.addEventListener('resize', () => { if ($('settingsDialog').open) presentSettings(); });
   new ResizeObserver(() => { ['head', 'global'].forEach(name => { S.view[name].gesture = null; transform(name); }); drawOverlays(); }).observe($('cameraGrid'));
   window.addEventListener('blur', () => { S.view.head.gesture = null; S.view.global.gesture = null; });
-  async function pollBridge() {
-    const epoch = S.epoch;
+  // Each poll runs at most one request at a time; kick() restarts both at once instead of waiting for the timers.
+  const polls = {};
+  function schedulable(name, interval, fetchState) {
+    const p = polls[name] = { timer: 0, running: false, kicked: false };
+    p.run = async function () {
+      clearTimeout(p.timer); p.timer = 0;
+      if (p.running) { p.kicked = true; return; }
+      p.running = true;
+      const epoch = S.epoch;
+      try { await fetchState(epoch); } finally { p.running = false; }
+      render();
+      const delay = p.kicked ? 0 : inProgress() ? 200 : interval;
+      p.kicked = false; p.timer = setTimeout(p.run, delay);
+    };
+    return p.run;
+  }
+  function kick() { Object.values(polls).forEach(p => p.run()); }
+  const pollBridge = schedulable('bridge', 900, async epoch => {
     try { const d = await request('/api/workbench/state'); if (epoch === S.epoch && !S.pending && !S.stopping) { S.bridge = d; S.bridgeAt = Date.now(); } }
     catch (_) { if (epoch === S.epoch) S.bridgeAt = 0; }
-    render(); setTimeout(pollBridge, 900);
-  }
-  async function pollHead() {
-    const epoch = S.epoch;
+  });
+  const pollHead = schedulable('head', 700, async epoch => {
     try { const d = await request('/api/head/center/state', 'GET', undefined, {}, 3000); if (epoch === S.epoch && !S.pending && !S.stopping) applyHead(d); }
     catch (_) { if (epoch === S.epoch) S.headAt = 0; }
-    render(); setTimeout(pollHead, 700);
-  }
+  });
   async function pollCameras() {
     await Promise.allSettled(['head', 'global'].map(async name => {
       try { const d = await request(name === 'head' ? '/api/state' : '/api/global/state', 'GET', undefined, {}, 3000); S.cameras[name] = d.camera; S.cameraAt[name] = Date.now(); }
@@ -460,7 +499,7 @@
     }));
     for (const name of ['head', 'global']) {
       if (cameraFresh(name) && S.streamError[name] && Date.now() - S.streamRetry[name] > 5000) {
-        S.streamRetry[name] = Date.now(); $(name + 'Video').src = (name === 'head' ? '/stream.mjpg' : '/stream_global.mjpg') + '?t=' + Date.now();
+        S.streamRetry[name] = Date.now(); $(name + 'Video').src = (name === 'head' ? '/stream.mjpg' : '/stream_global.mjpg') + '?preview=1&t=' + Date.now();
       }
     }
     render(); setTimeout(pollCameras, 1500);

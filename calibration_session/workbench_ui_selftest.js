@@ -119,4 +119,21 @@ test('all directly referenced UI controls exist and IDs are unique', () => {
   assert.match(html, /<iframe[^>]+id="settingsFrame"[^>]+hidden/);
   assert.doesNotMatch(html, /<iframe[^>]+\bsrc=/, 'settings iframe must not open at startup');
 });
+test('saved calibration keeps centering available while the phase is idle', () => {
+  const d = { ...center, phase: 'idle', prepared: true };
+  assert.equal(L.referenceValid(d, 'center', now), true);
+  assert.equal(L.referenceValid({ ...d, reference_id: null }, 'center', now), false);
+});
+test('workbench live views use the preview streams and never take click pixels from them', () => {
+  const dir = path.join(__dirname, '../flying_probe_vision/static');
+  const html = fs.readFileSync(path.join(dir, 'workbench.html'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'workbench.js'), 'utf8');
+  assert.match(html, /id="globalVideo" src="\/stream_global\.mjpg\?preview=1"/);
+  assert.match(html, /id="headVideo" src="\/stream\.mjpg\?preview=1"/);
+  assert.match(js, /'\/stream\.mjpg' : '\/stream_global\.mjpg'\) \+ '\?preview=1/);
+  assert.doesNotMatch(js, /Video'\)\.natural(Width|Height)/);
+  for (const id of ['headDiagnose', 'calibrationInfo', 'repeatabilityInfo']) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(js, /\/api\/head\/center\/' \+ action/);
+  assert.match(js, /headAction\('repeatability', \{ clearance_confirmed: true \}\)/);
+});
 console.log(`${passed}/${passed} workbench UI checks passed; no hardware commands sent.`);
