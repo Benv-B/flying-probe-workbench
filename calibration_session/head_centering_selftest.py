@@ -469,9 +469,33 @@ class CenterTests(unittest.TestCase):
             return cv2.warpAffine(image, np.asarray([[1, 0, shift], [0, 1, 0]], dtype=np.float32),
                                   (WIDTH, HEIGHT), borderMode=cv2.BORDER_REFLECT_101)
         self.camera.render = vibration
-        with patch.object(hc, 'SETTLE_TIMEOUT', 0.4), self.assertRaises(hc.CenterError):
+        with patch.object(hc, 'SETTLE_TIMEOUT', 0.4), self.assertRaises(hc.CenterError) as caught:
+            self.center.frame(self.motion.xy)
+        self.assertIn('还在晃', str(caught.exception))
+        self.assertEqual(self.motion.moves, [])
+
+    def unsettled_message(self, change):
+        self.prime()
+        self.center.settle_point = np.asarray([320.0, 240.0])
+        original, count = self.camera.render, [0]
+        def render():
+            count[0] += 1
+            return change(original(), count[0])
+        self.camera.render = render
+        with patch.object(hc, 'SETTLE_TIMEOUT', 0.4), self.assertRaises(hc.CenterError) as caught:
             self.center.frame(self.motion.xy)
         self.assertEqual(self.motion.moves, [])
+        return str(caught.exception)
+
+    def test_a_still_but_featureless_spot_is_reported_as_low_contrast_not_as_shaking(self):
+        message = self.unsettled_message(lambda image, n: np.full_like(image, 128))
+        self.assertIn('对比度太低', message)
+        self.assertNotIn('还在晃', message)
+
+    def test_a_still_picture_with_flickering_light_is_reported_as_brightness_change(self):
+        message = self.unsettled_message(lambda image, n: cv2.convertScaleAbs(image, alpha=1.0 if n % 2 else 0.93))
+        self.assertIn('亮度差异', message)
+        self.assertNotIn('还在晃', message)
 
     def assert_same_final_direction(self):
         # Every iteration is a back-off move followed by a +X/+Y move.

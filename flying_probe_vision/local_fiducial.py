@@ -131,8 +131,11 @@ class LocalFiducial:
                        "template_residual": residual, "radius_px": r}
 
 
+MOTION_LIMIT, DIFFERENCE_LIMIT = 0.20, 0.04
+
+
 def settle_metric(previous, current, point=None, radius=48,
-                  motion_limit=0.20, difference_limit=0.04):
+                  motion_limit=MOTION_LIMIT, difference_limit=DIFFERENCE_LIMIT):
     """Score consecutive new frames, using the selected local region only.
 
     The controller must require several consecutive stable frames over a minimum

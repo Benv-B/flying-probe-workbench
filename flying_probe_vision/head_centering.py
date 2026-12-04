@@ -19,7 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from flask import Blueprint, Response, jsonify, request
-from local_fiducial import LocalFiducial, settle_metric
+from local_fiducial import DIFFERENCE_LIMIT, MOTION_LIMIT, LocalFiducial, settle_metric
 
 MAX_STEP = 0.5
 SESSION_RADIUS = 50.0
@@ -44,6 +44,23 @@ WARN_REPEATABILITY_MM = 0.05
 TIP_OFFSET_MAX = 100.0   # the tip and the camera sit on the same head
 TIP_SPREAD_WARN_MM = 0.15
 BASE = "http://127.0.0.1:8765"
+
+
+def unsettled_reason(detail):
+    """Why the picture never counted as still: the last frame-to-frame comparison names the cause."""
+    if detail is None:
+        return "停稳检查没有拿到可比较的画面；未继续移动"
+    if not detail["texture"]:
+        return ("所选位置对比度太低或纹理太少，无法判断画面是否停稳（不是机器在晃）。"
+                "请换黑白分明、有拐角的标记，例如棋盘格的角点；未继续移动")
+    if detail["motion_px"] is None:
+        return "所选位置的图案跟踪不上（模糊、反光或被遮挡），无法判断画面是否停稳；请对焦或换一个清晰的标记；未继续移动"
+    if detail["motion_px"] > MOTION_LIMIT:
+        return (f"画面还在晃：相邻两帧移动 {detail['motion_px']:.2f} px（上限 {MOTION_LIMIT:.2f} px）。"
+                "请检查机头、相机和板子是否固定；未继续移动")
+    return (f"画面位置没动，但相邻两帧亮度差异 {detail['difference']:.3f}（上限 {DIFFERENCE_LIMIT:.2f}）。"
+            "多半是灯光频闪、曝光在自动变化，或标记对比度低而噪声大；请用稳定光源、固定曝光，"
+            "或换黑白分明的标记（如棋盘格）；未继续移动")
 
 
 class CenterError(Exception):
@@ -488,7 +505,7 @@ class HeadCentering:
                     anchor, start, count = candidate.copy(), time.monotonic(), 0
                 previous = candidate
             else:
-                raise CenterError("局部标记画面未停稳，请检查振动、光照、固定或标记纹理；未继续移动")
+                raise CenterError(unsettled_reason(detail))
         self._check()
         self.camera()
         require(frame.shape[1] == self.state["width"] and frame.shape[0] == self.state["height"], "图像尺寸改变")
