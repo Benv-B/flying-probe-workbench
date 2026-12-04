@@ -67,12 +67,12 @@
         <label class="check"><input id="fitDistortion" type="checkbox" checked> 同时拟合广角镜头畸变</label>
         <button id="btnFit" class="full" type="button" disabled>计算并保存标定</button>
         <button id="btnRefresh" class="quiet full" type="button" disabled>只是相机动过：一键重新识别并计算</button>
-        <p class="muted">标签没动过时用这个：沿用已保存的 8 个机械坐标，不用再对针，也不用做下面的检查。</p>
+        <p class="muted">标签没动过时用这个：沿用已保存的 8 个机械坐标，不用再对针。</p>
         <div id="fitResult" class="result muted">尚未计算</div>
       </section>
       <section class="card">
-        <h2>④ 独立检查</h2>
-        <p>先在参考图中选择中心十字交点，再让针尖对准纸上的同一交点，停稳后检查。</p>
+        <h2>④ 独立检查（可选）</h2>
+        <p>不做也能用：计算标定后已按 8 张码的拟合误差验收。想多核对一个点时，先在参考图中选择中心十字交点，再让针尖对准纸上的同一交点，停稳后检查。</p>
         <button id="btnChooseCenter" class="full" type="button" aria-pressed="false" disabled>在图上选择中心十字交点</button>
         <p id="centerHint" class="muted">检查点不参与标定拟合。</p>
         <button id="btnValidate" class="full" type="button" disabled>针尖已对准交点，检查误差</button>

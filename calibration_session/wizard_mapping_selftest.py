@@ -201,6 +201,18 @@ class MappingTests(unittest.TestCase):
         self.revision = state["revision"]
         np.testing.assert_allclose(self.map(px=[422, 300])["xy"], self.truth.px2mm([[410, 300]])[0], atol=0.2)
 
+    def test_a_fit_is_usable_without_the_manual_centre_check(self):
+        revision = self.wizard.data["revision"]
+        fitted = self.client.post(BASE + "/fit", json={"revision": revision, "fit_distortion": True})
+        self.assertEqual(fitted.status_code, 200, fitted.get_json())
+        self.assertEqual(fitted.get_json()["validation"]["method"], "tag_residual")
+        state = self.client.get(BASE + "/mapping-state").get_json()
+        self.assertTrue(state["ready"], state)
+        # Picking a point for the optional check does not take the mapping away.
+        picked = self.client.post(BASE + "/center", json={"revision": state["revision"], "px": [400, 300]})
+        self.assertEqual(picked.status_code, 200, picked.get_json())
+        self.assertTrue(self.client.get(BASE + "/mapping-state").get_json()["ready"])
+
     def test_refresh_refuses_without_all_tag_coordinates_or_with_a_hidden_tag(self):
         self.station.frame = generated_frame(range(7))
         response = self.client.post(BASE + "/refresh", json={})

@@ -158,7 +158,7 @@
     const fit = state.fit;
     $('fitResult').className = 'result ' + (fit ? '' : 'muted');
     $('fitResult').textContent = fit
-      ? `已保存 · 拟合 RMS ${format(fit.rms_mm, 3)} mm\n最大拟合误差 ${format(fit.max_err_mm, 3)} mm\n这些是拟合误差，请继续做独立检查。`
+      ? `已保存 · 拟合 RMS ${format(fit.rms_mm, 3)} mm\n最大拟合误差 ${format(fit.max_err_mm, 3)} mm${fit.max_err_mm <= 2 ? '（≤ 2 mm，可以直接使用）' : '（超过 2 mm，请检查采点）'}`
       : '尚无有效标定。采点或参考图变更后，需要重新计算。';
     $('centerHint').textContent = pair(state.center_px)
       ? `已选检查点。请让针尖对准纸上的同一交点，然后检查误差。`
@@ -166,7 +166,7 @@
     const v = state.validation;
     $('validationResult').className = 'result ' + (!v ? 'muted' : v.error_mm <= 2 ? 'good' : 'warn');
     $('validationResult').textContent = v && v.method === 'tag_residual'
-      ? `自动检查：8 张码最大拟合误差 ${format(v.error_mm, 3)} mm${v.error_mm <= 2 ? '（≤ 2 mm）' : '（超过 2 mm）'}\n沿用已保存的标签坐标，未重新对针。`
+      ? `自动检查：8 张码最大拟合误差 ${format(v.error_mm, 3)} mm${v.error_mm <= 2 ? '（≤ 2 mm）' : '（超过 2 mm）'}\n未做针尖对准检查。`
       : v
       ? `此点误差 ${format(v.error_mm, 3)} mm${v.error_mm <= 2 ? '（≤ 2 mm）' : '（超过 2 mm）'}\n预测 XY：${pair(v.predicted_xy) ? v.predicted_xy.map(n => format(n)).join(', ') : '—'}\n实际 XY：${pair(v.actual_xy) ? v.actual_xy.map(n => format(n)).join(', ') : '—'}`
       : '尚未检查';
@@ -297,7 +297,7 @@
     mutate('/undo', {id}, `ID ${id} 已撤销，请重新对准后记录。`);
   });
   $('btnRefresh').addEventListener('click', () => { pickingCenter = false; mutate('/refresh', {}, '已按保存的 8 个机械坐标重新标定，无需再对针。'); });
-  $('btnFit').addEventListener('click', () => mutate('/fit', {fit_distortion: $('fitDistortion').checked}, '标定已保存。请继续选择中心十字并做独立检查。'));
+  $('btnFit').addEventListener('click', () => mutate('/fit', {fit_distortion: $('fitDistortion').checked}, '标定已保存，全局点击移动可以使用了。'));
   $('btnChooseCenter').addEventListener('click', () => {
     pickingCenter = !pickingCenter;
     renderButtons();

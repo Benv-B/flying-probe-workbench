@@ -298,7 +298,7 @@ class CalibrationWizard:
             reason = ("当前没有有效标定；露出 8 张码后点“重新识别标定码”" if refreshable
                       else "当前没有有效标定，请先完成标定向导")
         elif error is None:
-            reason = "尚未完成当前标定的独立误差检查"
+            reason = "当前标定还没有验收结果，请在“全局标定”里重新点“计算标定”"
         elif error > 2.0:
             reason = ("8 张码的拟合误差超过 2 mm，请检查标签是否被遮挡或移动过" if validation.get("method") == "tag_residual"
                       else "独立检查误差超过 2 mm，请重新检查标定")
@@ -541,14 +541,16 @@ class CalibrationWizard:
             data["fit"]["fitted_at"] = _now()
             data["fit_distortion"] = fit_distortion
             data["installed_fingerprint"] = self._fingerprint()
-            data["validation"] = None
+            # Accepted on the largest fit residual over the eight tags. The manual centre
+            # check stays available, but nobody can be asked to judge a needle tip by eye.
+            data["validation"] = {"method": "tag_residual", "error_mm": data["fit"]["max_err_mm"],
+                                  "checked_at": _now()}
             return self._commit(data)
 
     def refresh(self):
         """The camera moved, the tags did not: re-detect them and refit from their saved machine XY.
 
-        Nothing is jogged. The manual centre check was about the tag coordinates, which have not
-        changed, so the largest fit residual over the eight tags stands in for it.
+        Nothing is jogged; like any fit it is accepted on the largest residual over the eight tags.
         """
         with self.lock:
             self._ensure_loaded()
@@ -556,11 +558,7 @@ class CalibrationWizard:
                 raise WizardError("还没有全部八个标签的机械坐标，请先在“全局标定”里采点", 409)
             self._check_camera(force=True)  # latch a pending change now, so the revision below stays current
             self.reference(self.data["revision"])
-            self.fit(self.data["revision"], self.data.get("fit_distortion", True))
-            data = copy.deepcopy(self.data)
-            data["validation"] = {"method": "tag_residual", "error_mm": data["fit"]["max_err_mm"],
-                                  "checked_at": _now()}
-            return self._commit(data)
+            return self.fit(self.data["revision"], self.data.get("fit_distortion", True))
 
     def center(self, px, revision):
         with self.lock:
@@ -571,7 +569,7 @@ class CalibrationWizard:
             if not (0 <= px[0] < width and 0 <= px[1] < height):
                 raise WizardError("十字像素坐标超出参考图范围")
             data = copy.deepcopy(self.data)
-            data["center_px"], data["validation"] = px, None
+            data["center_px"] = px  # choosing a point for the optional check keeps the mapping usable
             return self._commit(data)
 
     def validate(self, revision):
