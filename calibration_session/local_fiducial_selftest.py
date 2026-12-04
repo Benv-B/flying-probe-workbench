@@ -131,5 +131,40 @@ class LocalTests(unittest.TestCase):
         self.assertTrue(settle_metric(a, b, P, radius=40)['stable'])
 
 
+REST = sorted((Path(__file__).resolve().parent / 'settle_rest_20261204' / 'rest_frames').glob('*.png'))[:8]
+
+
+@unittest.skipUnless(len(REST) == 8, 'resting-camera frames are not present')
+class RealCameraAtRest(unittest.TestCase):
+    """Frames of the head camera with no motion commanded (whole-frame shift under 0.02 px)."""
+    TEXTURED = [(640, 360), (320, 360), (960, 360), (640, 540), (960, 540), (320, 180)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.frames = [cv2.imread(str(path), cv2.IMREAD_GRAYSCALE) for path in REST]
+
+    def test_a_still_camera_counts_as_still(self):
+        for point in self.TEXTURED:
+            for radius in (32, 48):
+                for first, second in list(zip(range(7), range(1, 8))) + [(0, 7)]:
+                    metric = settle_metric(self.frames[first], self.frames[second], point, radius=radius)
+                    self.assertTrue(metric['stable'], (point, radius, first, second, metric))
+                    self.assertLess(metric['motion_px'], 0.15)
+
+    def test_a_real_shift_is_still_seen(self):
+        height, width = self.frames[0].shape
+        for point in self.TEXTURED:
+            for dx, dy in ((0.3, 0), (0, -0.3), (0.21, 0.21)):
+                moved = cv2.warpAffine(self.frames[1], np.float32([[1, 0, dx], [0, 1, dy]]), (width, height),
+                                       flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+                metric = settle_metric(self.frames[0], moved, point, radius=32)
+                self.assertFalse(metric['stable'], (point, dx, dy, metric))
+
+    def test_the_blown_out_patch_is_refused_for_lack_of_texture(self):
+        metric = settle_metric(self.frames[0], self.frames[1], (640, 180), radius=32)
+        self.assertFalse(metric['stable'])
+        self.assertFalse(metric['texture'])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

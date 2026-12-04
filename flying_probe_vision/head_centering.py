@@ -19,7 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from flask import Blueprint, Response, jsonify, request
-from local_fiducial import DIFFERENCE_LIMIT, MOTION_LIMIT, LocalFiducial, settle_metric
+from local_fiducial import MOTION_LIMIT, LocalFiducial, settle_metric
 
 MAX_STEP = 0.5
 SESSION_RADIUS = 50.0
@@ -55,12 +55,8 @@ def unsettled_reason(detail):
                 "请换黑白分明、有拐角的标记，例如棋盘格的角点；未继续移动")
     if detail["motion_px"] is None:
         return "所选位置的图案跟踪不上（模糊、反光或被遮挡），无法判断画面是否停稳；请对焦或换一个清晰的标记；未继续移动"
-    if detail["motion_px"] > MOTION_LIMIT:
-        return (f"画面还在晃：相邻两帧移动 {detail['motion_px']:.2f} px（上限 {MOTION_LIMIT:.2f} px）。"
-                "请检查机头、相机和板子是否固定；未继续移动")
-    return (f"画面位置没动，但相邻两帧亮度差异 {detail['difference']:.3f}（上限 {DIFFERENCE_LIMIT:.2f}）。"
-            "多半是灯光频闪、曝光在自动变化，或标记对比度低而噪声大；请用稳定光源、固定曝光，"
-            "或换黑白分明的标记（如棋盘格）；未继续移动")
+    return (f"画面还在晃：相邻两帧移动 {detail['motion_px']:.2f} px（上限 {MOTION_LIMIT:.2f} px）。"
+            "请检查机头、相机和板子是否固定；未继续移动")
 
 
 class CenterError(Exception):

@@ -131,18 +131,23 @@ class LocalFiducial:
                        "template_residual": residual, "radius_px": r}
 
 
-MOTION_LIMIT, DIFFERENCE_LIMIT = 0.20, 0.04
+MOTION_LIMIT = 0.20
 
 
-def settle_metric(previous, current, point=None, radius=48,
-                  motion_limit=MOTION_LIMIT, difference_limit=DIFFERENCE_LIMIT):
+def settle_metric(previous, current, point=None, radius=48, motion_limit=MOTION_LIMIT):
     """Score consecutive new frames, using the selected local region only.
 
     The controller must require several consecutive stable frames over a minimum
-    duration. A single True does not establish settling. ``difference`` is RMS
-    image difference normalized by local contrast, after mild denoising; no
-    geometric registration is applied to hide vibration. Lack of trackable
+    duration. A single True does not establish settling. Lack of trackable
     texture is returned as stable=False, not interpreted as a still camera.
+
+    Movement is the median optical-flow shift of the strong corners in the region.
+    On 40 frames of the real camera at rest (calibration_session/settle_rest_20261204)
+    it stays under 0.13 px and reads about 0.25 px for a true 0.2 px shift.
+    ``difference`` (RMS frame difference over local contrast) and ``spread_px``
+    (90th percentile of the corner shifts) are reported for the record only: on that
+    camera the frame-to-frame noise on edges alone put both over any useful limit
+    while the picture was still.
     """
     a, b = _gray(previous), _gray(current)
     if a.shape != b.shape:
@@ -159,8 +164,9 @@ def settle_metric(previous, current, point=None, radius=48,
     difference = float(np.sqrt(np.mean((af - bf) ** 2)) / max(20.0, float(af.std())))
     mask = np.zeros_like(aa)
     mask[6:-6, 6:-6] = 255
-    points = cv2.goodFeaturesToTrack(aa, 80, 0.015, 4, mask=mask, blockSize=5)
-    result = {"shift_px": [0.0, 0.0], "motion_px": None,
+    # Strong corners only: weaker points sit on straight edges, where noise slides them along the edge.
+    points = cv2.goodFeaturesToTrack(aa, 80, 0.10, 4, mask=mask, blockSize=5)
+    result = {"shift_px": [0.0, 0.0], "motion_px": None, "spread_px": None,
               "difference": difference, "texture": bool(texture),
               "stable": False, "features": 0}
     if not texture or points is None or len(points) < 1:
@@ -176,10 +182,8 @@ def settle_metric(previous, current, point=None, radius=48,
         return result
     delta = (moved - points).reshape(-1, 2)[good]
     shift = np.median(delta, axis=0)
-    # The 90th percentile also exposes local rotation/deformation that a median
-    # translation could conceal.
-    motion = float(np.percentile(np.linalg.norm(delta, axis=1), 90))
+    motion = float(np.linalg.norm(shift))
     result.update(shift_px=[float(v) for v in shift], motion_px=motion,
-                  features=int(good.sum()),
-                  stable=bool(motion <= motion_limit and difference <= difference_limit))
+                  spread_px=float(np.percentile(np.linalg.norm(delta, axis=1), 90)),
+                  features=int(good.sum()), stable=bool(motion <= motion_limit))
     return result

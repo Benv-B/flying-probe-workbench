@@ -492,10 +492,15 @@ class CenterTests(unittest.TestCase):
         self.assertIn('对比度太低', message)
         self.assertNotIn('还在晃', message)
 
-    def test_a_still_picture_with_flickering_light_is_reported_as_brightness_change(self):
-        message = self.unsettled_message(lambda image, n: cv2.convertScaleAbs(image, alpha=1.0 if n % 2 else 0.93))
-        self.assertIn('亮度差异', message)
-        self.assertNotIn('还在晃', message)
+    def test_a_still_picture_under_flickering_light_counts_as_still(self):
+        self.prime()
+        self.center.settle_point = np.asarray([320.0, 240.0])
+        original, count = self.camera.render, [0]
+        def flicker():
+            count[0] += 1
+            return cv2.convertScaleAbs(original(), alpha=1.0 if count[0] % 2 else 0.93)
+        self.camera.render = flicker
+        self.assertEqual(self.center.frame(self.motion.xy).shape, (HEIGHT, WIDTH))
 
     def assert_same_final_direction(self):
         # Every iteration is a back-off move followed by a +X/+Y move.
