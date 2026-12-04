@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "limits": {
+    "top": 440,
+    "pcb": 1079,
+    "floor": 2387
+  },
+  "lower": "pcb"
+}

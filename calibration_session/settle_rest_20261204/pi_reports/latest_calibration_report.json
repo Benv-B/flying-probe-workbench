@@ -1,0 +1,66 @@
+{
+  "schema": 2,
+  "method": "local_fiducial_v2",
+  "created_at": "2026-12-04T08:56:24.392812+00:00",
+  "accepted": false,
+  "result": {
+    "revision": 81,
+    "phase": "error",
+    "busy": false,
+    "prepared": false,
+    "message": "局部标记画面未停稳，请检查振动、光照、固定或标记纹理；未继续移动",
+    "reference_id": null,
+    "reference_url": null,
+    "width": 1280,
+    "height": 720,
+    "reference_purpose": null,
+    "reference_expires_at": null,
+    "calibration_target": null,
+    "method": "local_fiducial_v2",
+    "report_url": "/api/head/center/report.json",
+    "aim_px": [
+      640,
+      360
+    ],
+    "origin_xy": [
+      125.0,
+      140.0
+    ],
+    "current_xy": [
+      125.0,
+      140.0
+    ],
+    "target_px": null,
+    "error_px": null,
+    "error_mm": null,
+    "history": [
+      {
+        "kind": "error",
+        "message": "局部标记画面未停稳，请检查振动、光照、固定或标记纹理；未继续移动",
+        "time": "2026-12-04T08:56:24.392722+00:00"
+      }
+    ],
+    "validation": null,
+    "calibration": null,
+    "repeatability": null,
+    "tip": {
+      "offset_mm": null,
+      "saved_at": null,
+      "samples_mm": [],
+      "spread_mm": null,
+      "mark_xy": null
+    },
+    "limits": {
+      "session_radius_mm": 50.0,
+      "click_distance_mm": 20.0,
+      "step_mm": 0.5,
+      "center_tolerance_px": 0.7,
+      "center_accept_px": 2.0
+    },
+    "fine_calibration_accepted": false,
+    "probe_offset_applied": false
+  },
+  "automatic_reuse": false,
+  "lens_distortion_calibrated": false,
+  "probe_offset_applied": false
+}

@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "revision": 36,
+  "reference": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "captured_at": "2026-12-04T08:42:50.268848+00:00",
+    "sha256": "a65149dc421f8fdcccf628f8bb4f502b72172e694fb0df1f1816387d8e1acd90",
+    "markers": [
+      {
+        "id": 1,
+        "corners_px": [
+          [
+            835.9438,
+            300.9586
+          ],
+          [
+            846.1857,
+            359.097
+          ],
+          [
+            788.8448,
+            369.5416
+          ],
+          [
+            777.9971,
+            311.7055
+          ]
+        ],
+        "target_corner_index": 0,
+        "px": [
+          835.9438,
+          300.9586
+        ]
+      },
+      {
+        "id": 2,
+        "corners_px": [
+          [
+            1076.9181,
+            252.5469
+          ],
+          [
+            1086.9159,
+            310.7057
+          ],
+          [
+            1028.6501,
+            321.1019
+          ],
+          [
+            1018.7862,
+            263.3617
+          ]
+        ],
+        "target_corner_index": 0,
+        "px": [
+          1076.9181,
+          252.5469
+        ]
+      },
+      {
+        "id": 3,
+        "corners_px": [
+          [
+            1311.2811,
+            211.6103
+          ],
+          [
+            1321.3071,
+            270.6815
+          ],
+          [
+            1262.124,
+            279.9322
+          ],
+          [
+            1253.0511,
+            221.9435
+          ]
+        ],
+        "target_corner_index": 0,
+        "px": [
+          1311.2811,
+          211.6103
+        ]
+      },
+      {
+        "id": 4,
+        "corners_px": [
+          [
+            1358.9304,
+            453.2059
+          ],
+          [
+            1368.0419,
+            511.2658
+          ],
+          [
+            1311.0325,
+            521.7907
+          ],
+          [
+            1300.9357,
+            464.0673
+          ]
+        ],
+        "target_corner_index": 0,
+        "px": [
+          1358.9304,
+          453.2059
+        ]
+      },
+      {
+        "id": 5,
+        "corners_px": [
+          [
+            847.8786,
+            595.4051
+          ],
+          [
+            837.4091,
+            538.7578
+          ],
+          [
+            894.2623,
+            528.3478
+          ],
+          [
+            904.9619,
+            584.936
+          ]
+        ],
+        "target_corner_index": 2,
+        "px": [
+          894.2623,
+          528.3478
+        ]
+      },
+      {
+        "id": 6,
+        "corners_px": [
+          [
+            1177.9319,
+            788.5415
+          ],
+          [
+            1121.1127,
+            799.2017
+          ],
+          [
+            1110.1035,
+            742.1965
+          ],
+          [
+            1168.1627,
+            732.6439
+          ]
+        ],
+        "target_corner_index": 3,
+        "px": [
+          1168.1627,
+          732.6439
+        ]
+      },
+      {
+        "id": 7,
+        "corners_px": [
+          [
+            914.8348,
+            782.7214
+          ],
+          [
+            926.0576,
+            839.4148
+          ],
+          [
+            869.6944,
+            849.4784
+          ],
+          [
+            858.4741,
+            793.565
+          ]
+        ],
+        "target_corner_index": 0,
+        "px": [
+          914.8348,
+          782.7214
+        ]
+      },
+      {
+        "id": 0,
+        "corners_px": [
+          [
+            1336.2281,
+            697.4699
+          ],
+          [
+            1395.7059,
+            689.0479
+          ],
+          [
+            1402.8917,
+            746.4816
+          ],
+          [
+            1344.4828,
+            755.6942
+          ]
+        ],
+        "target_corner_index": 1,
+        "px": [
+          1395.7059,
+          689.0479
+        ]
+      }
+    ]
+  },
+  "samples": [
+    {
+      "id": 1,
+      "xy": [
+        34.0,
+        245.0
+      ],
+      "recorded_at": "2026-12-03T15:12:19.594369+00:00",
+      "target_corner_index": 0,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 34.0,
+        "y": 245.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 34.0,
+        "y": 245.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 2,
+      "xy": [
+        171.0,
+        248.0
+      ],
+      "recorded_at": "2026-12-03T12:51:55.176922+00:00",
+      "target_corner_index": 0,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 171.0,
+        "y": 248.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 171.0,
+        "y": 248.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 3,
+      "xy": [
+        279.0,
+        247.0
+      ],
+      "recorded_at": "2026-12-03T12:52:33.508123+00:00",
+      "target_corner_index": 0,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 279.0,
+        "y": 247.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 279.0,
+        "y": 247.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 4,
+      "xy": [
+        282.0,
+        135.0
+      ],
+      "recorded_at": "2026-12-03T12:53:07.418807+00:00",
+      "target_corner_index": 0,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 282.0,
+        "y": 135.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 282.0,
+        "y": 135.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 5,
+      "xy": [
+        68.0,
+        138.0
+      ],
+      "recorded_at": "2026-12-03T12:53:40.745792+00:00",
+      "target_corner_index": 2,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 68.0,
+        "y": 138.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 68.0,
+        "y": 138.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 6,
+      "xy": [
+        174.0,
+        25.0
+      ],
+      "recorded_at": "2026-12-03T12:54:12.993154+00:00",
+      "target_corner_index": 3,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 174.0,
+        "y": 25.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 174.0,
+        "y": 25.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 7,
+      "xy": [
+        56.0,
+        22.0
+      ],
+      "recorded_at": "2026-12-03T12:54:40.760028+00:00",
+      "target_corner_index": 0,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 56.0,
+        "y": 22.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 56.0,
+        "y": 22.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    },
+    {
+      "id": 0,
+      "xy": [
+        280.0,
+        27.0
+      ],
+      "recorded_at": "2026-12-03T12:55:08.847233+00:00",
+      "target_corner_index": 1,
+      "motion_before": {
+        "connected": true,
+        "state": "Idle",
+        "x": 280.0,
+        "y": 27.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      },
+      "motion_after": {
+        "connected": true,
+        "state": "Idle",
+        "x": 280.0,
+        "y": 27.0,
+        "homed": true,
+        "homing": false,
+        "target": null,
+        "msg": "回零完成",
+        "limits": [
+          1.0,
+          299.0,
+          1.0,
+          299.0
+        ],
+        "pn": ""
+      }
+    }
+  ],
+  "center_px": null,
+  "fit": null,
+  "validation": null,
+  "installed_fingerprint": null,
+  "camera_changed": true,
+  "camera_change_details": {
+    "status": "changed",
+    "median_shift_px": 3.157,
+    "visible_ids": [
+      0,
+      1,
+      3,
+      4,
+      6
+    ],
+    "message": "相机或多张标签位置已变化，请重新拍摄参考图；已采机器坐标保留"
+  },
+  "fit_distortion": true
+}

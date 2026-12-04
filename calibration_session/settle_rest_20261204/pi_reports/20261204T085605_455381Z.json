@@ -1,0 +1,51 @@
+{
+  "revision": 62,
+  "phase": "selecting",
+  "busy": false,
+  "prepared": false,
+  "message": "点击冻结图内 PCB 同一平面的清晰标记或棋盘内角；选点本身不会移动。",
+  "reference_id": "ab66ea233cfbd9873466ac19",
+  "reference_url": "/api/head/center/reference.png?reference_id=ab66ea233cfbd9873466ac19",
+  "width": 1280,
+  "height": 720,
+  "reference_purpose": "calibration",
+  "reference_expires_at": 1796374685.4552653,
+  "calibration_target": null,
+  "method": "local_fiducial_v2",
+  "report_url": "/api/head/center/report.json",
+  "aim_px": [
+    640,
+    360
+  ],
+  "origin_xy": [
+    125.0,
+    140.0
+  ],
+  "current_xy": [
+    125.0,
+    140.0
+  ],
+  "target_px": null,
+  "error_px": null,
+  "error_mm": null,
+  "history": [],
+  "validation": null,
+  "calibration": null,
+  "repeatability": null,
+  "tip": {
+    "offset_mm": null,
+    "saved_at": null,
+    "samples_mm": [],
+    "spread_mm": null,
+    "mark_xy": null
+  },
+  "limits": {
+    "session_radius_mm": 50.0,
+    "click_distance_mm": 20.0,
+    "step_mm": 0.5,
+    "center_tolerance_px": 0.7,
+    "center_accept_px": 2.0
+  },
+  "fine_calibration_accepted": false,
+  "probe_offset_applied": false
+}
