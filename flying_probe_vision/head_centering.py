@@ -25,13 +25,22 @@ MAX_STEP = 0.5
 SESSION_RADIUS = 50.0
 CLICK_DISTANCE = 20.0
 FEED = 300
+TRAVEL_FEED = 1500
+CAL_TRAVEL_MAX = 8.0
+CAL_TRAVEL_MIN = 3.0
+CENTER_TOLERANCE_PX = 0.7
+CENTER_ACCEPT_PX = 2.0
+CENTER_ITERATIONS = 6
 ARRIVAL = 0.04
 REFERENCE_TTL = 120.0
 APPROACH_MM = 1.0
 SETTLE_TIMEOUT = 3.0
 SETTLE_WINDOW = 0.12
-THRESHOLDS = {"fit_max_mm": 0.2, "prediction_mm": 0.2, "closure_mm": 0.15,
-              "repeatability_mm": 0.1}
+# Fit and prediction errors are accepted relative to the half-travel used; closure and
+# repeatability are mechanical diagnostics that only produce warnings.
+THRESHOLDS = {"fit_max_mm": 0.05, "prediction_mm": 0.05}
+WARN_CLOSURE_MM = 0.10
+WARN_REPEATABILITY_MM = 0.05
 BASE = "http://127.0.0.1:8765"
 
 
@@ -99,8 +108,8 @@ class MotionHTTP:
         require(self.token is not None, "运动服务尚未连接")
         return json.loads(self._request("/api/status"))
 
-    def move(self, xy):
-        result = json.loads(self._request("/api/move", {"x": float(xy[0]), "y": float(xy[1]), "f": FEED}))
+    def move(self, xy, feed=FEED):
+        result = json.loads(self._request("/api/move", {"x": float(xy[0]), "y": float(xy[1]), "f": float(feed)}))
         require(result.get("ok") is True, str(result.get("error") or "移动被拒绝"))
 
     def stop(self):
@@ -192,6 +201,85 @@ def track_target(previous, current, point, prediction, template):
     return found, {**detail, "match": float(score)}
 
 
+def matrix_ok(j):
+    """The same bounds are used to accept a new measurement and to load a saved one."""
+    if not np.all(np.isfinite(j)):
+        return False
+    singular = np.linalg.svd(j, compute_uv=False)
+    return bool(singular[-1] >= 3 and singular[0] <= 250 and singular[0]/singular[-1] < 3)
+
+
+def parabola(scores, ix, iy):
+    delta = np.zeros(2)
+    for axis in (0, 1):
+        v = scores[iy, ix-1:ix+2] if axis == 0 else scores[iy-1:iy+2, ix]
+        length = scores.shape[1-axis]
+        if 0 < (ix, iy)[axis] < length-1:
+            denom = float(v[0]-2*v[1]+v[2])
+            if denom < -1e-6:
+                delta[axis] = float(np.clip(0.5*(v[0]-v[2])/denom, -0.5, 0.5))
+    return delta
+
+
+def best_match(region, template, minimum, margin, label):
+    """Best normalized match; the runner-up must be at least `margin` lower and >6 px away."""
+    scores = cv2.matchTemplate(region, template, cv2.TM_CCOEFF_NORMED)
+    _, score, _, loc = cv2.minMaxLoc(scores)
+    require(math.isfinite(score) and score >= minimum, label+"匹配不足，已停止移动")
+    ix, iy = loc
+    if margin:
+        competitors = scores.copy()
+        yy, xx = np.ogrid[:scores.shape[0], :scores.shape[1]]
+        competitors[(xx-ix)**2+(yy-iy)**2 <= 36] = -1
+        require(score-float(competitors.max()) >= margin, "附近存在相似焊点，无法唯一确认目标")
+    return float(score), ix, iy, parabola(scores, ix, iy)
+
+
+def reacquire(previous, current, point, prediction, template):
+    """Find `point` again after a large move.
+
+    Optical flow from the previous frame is useless after a jump of tens of pixels and
+    repeated pads look alike, so a large context patch is matched first and the small
+    template only refines the position inside that result.
+    """
+    a, b = gray(previous), gray(current)
+    h, w = b.shape
+    point, prediction = np.asarray(point, dtype=float), np.asarray(prediction, dtype=float)
+    expected = point+prediction
+    half = int(min(100, point[0], point[1], w-1-point[0], h-1-point[1]))
+    coarse, context_score, window = None, None, 12
+    centre = expected
+    if 2*half+1 >= 61:
+        side = 2*half+1
+        patch = cv2.getRectSubPix(a, (side, side), tuple(map(float, point)))
+        radius = int(np.clip(math.ceil(0.15*np.linalg.norm(prediction))+10, 12, 48))
+        cx, cy = map(int, np.round(expected))
+        x0, y0 = max(0, cx-half-radius), max(0, cy-half-radius)
+        x1, y1 = min(w, cx+half+radius+1), min(h, cy+half+radius+1)
+        region = b[y0:y1, x0:x1]
+        require(region.shape[0] >= side and region.shape[1] >= side, "目标已接近画面边缘")
+        context_score, ix, iy, sub = best_match(region, patch, 0.6, 0.02, "周围图像")
+        coarse = np.asarray([x0+ix+half, y0+iy+half], dtype=float)+sub
+        centre, window = coarse, 6
+    cx, cy = map(int, np.round(centre))
+    x0, y0 = max(0, cx-25-window), max(0, cy-25-window)
+    x1, y1 = min(w, cx+26+window), min(h, cy+26+window)
+    region = b[y0:y1, x0:x1]
+    require(min(region.shape) >= 55, "目标已接近画面边缘")
+    score, ix, iy, sub = best_match(region, template, 0.78, 0 if coarse is not None else 0.02, "焊点图像")
+    found = np.asarray([x0+ix+25, y0+iy+25], dtype=float)+sub
+    require(coarse is None or np.linalg.norm(found-coarse) <= 2.5, "焊点匹配与周围图像不一致，已停止")
+    return found, {"match": score, "context_match": context_score}
+
+
+def write_json(path, data):
+    """Write atomically: a temp file in the same directory, then replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name+".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    temp.replace(path)
+
+
 class HeadCentering:
     def __init__(self, camera_getter, motion=None, log_dir=None):
         self.camera_getter = camera_getter
@@ -206,15 +294,19 @@ class HeadCentering:
                       "reference_purpose": None, "reference_expires_at": None,
                       "calibration_target": None, "method": "local_fiducial_v2", "report_url": None,
                       "aim_px": None, "origin_xy": None, "current_xy": None, "target_px": None,
-                      "error_px": None, "history": [], "validation": None,
+                      "error_px": None, "error_mm": None, "history": [], "validation": None,
+                      "calibration": None, "repeatability": None,
                       "limits": {"session_radius_mm": SESSION_RADIUS, "click_distance_mm": CLICK_DISTANCE,
-                                 "step_mm": MAX_STEP, "center_tolerance_px": 2.0},
+                                 "step_mm": MAX_STEP, "center_tolerance_px": CENTER_TOLERANCE_PX,
+                                 "center_accept_px": CENTER_ACCEPT_PX},
                       "fine_calibration_accepted": False, "probe_offset_applied": False}
         self.reference = None
         self.reference_xy = None
         self.reference_time = 0
         self.configuration = None
-        self.j = self.m = None
+        self.j = self.m = None       # the active matrix; only an accepted calibration replaces it
+        self.cal_j = None            # candidate matrix while a calibration is running
+        self.camera_info = self.cal_camera = None
         self.origin = None
         self.last_xy = None
         self.pending = False
@@ -228,7 +320,8 @@ class HeadCentering:
         self.settle_point = None
         self.settle_details = []
         self.last_report = None
-        # Reports survive restarts for diagnosis; no stored matrix is auto-armed.
+        self._load_calibration()
+        # Reports survive restarts for diagnosis.
         try:
             report = json.loads((self.log_dir/"latest_calibration_report.json").read_text(encoding="utf-8"))
             if report.get("schema") == 2 and report.get("method") == "local_fiducial_v2":
@@ -237,16 +330,43 @@ class HeadCentering:
         except (OSError, ValueError, TypeError, AttributeError):
             pass
 
+    def _load_calibration(self):
+        try:
+            data = json.loads((self.log_dir/"local_calibration.json").read_text(encoding="utf-8"))
+            camera = data["camera"]
+            j = np.asarray(data["pixel_shift_per_machine_mm"], dtype=float)
+            require(data["schema"] == 1 and j.shape == (2, 2) and matrix_ok(j)
+                    and type(camera["width"]) is int and type(camera["height"]) is int, "")
+            warnings = (data.get("validation") or {}).get("warnings") or []
+            self.j, self.m = j, -np.linalg.inv(j)
+            self.cal_camera = {"name": camera.get("name"), "width": camera["width"], "height": camera["height"]}
+            self.state["prepared"] = True
+            self.state["calibration"] = {
+                "source": "saved", "saved_at": data.get("saved_at"),
+                "px_per_mm": float(np.mean(np.linalg.svd(j, compute_uv=False))),
+                "resolution": [camera["width"], camera["height"]],
+                "warnings": [w for w in warnings if isinstance(w, str)]}
+        except Exception:
+            self.j = self.m = self.cal_camera = None
+
+    def _drop_reference(self):
+        """Forget the frozen image and the fiducial selection; the active matrix is kept."""
+        with self.lock:
+            self.reference = self.reference_xy = self.fiducial = None
+            self.fiducial_point = self.tracking_xy = self.settle_point = None
+            self.reference_time = 0
+            self.update(prepared=self.m is not None, reference_id=None, reference_url=None,
+                        reference_purpose=None, reference_expires_at=None, calibration_target=None,
+                        target_px=None, error_px=None, error_mm=None)
+
     @contextmanager
     def configuration_change(self):
         """Hold across camera mode/control mutations; serializes with start/prepare."""
         with self.lock:
             require(not self.state["busy"] and not self.stopping, "点击居中正在运行，不能修改相机模式或参数")
-            self.reference = None
-            self.fiducial = None
-            self.update(prepared=False, reference_id=None, reference_url=None, reference_purpose=None,
-                        reference_expires_at=None, calibration_target=None, phase="idle",
-                        message="相机参数已修改，请重新拍图选择标定点。")
+            self._drop_reference()
+            self.update(phase="idle", message="相机参数已修改，请重新拍图（分辨率变化时需重新标定）。"
+                        if self.m is not None else "相机参数已修改，请重新拍图选择标定点。")
             yield
 
     def snapshot(self):
@@ -279,6 +399,7 @@ class HeadCentering:
                 and min(s["width"], s["height"]) >= 100, "相机尺寸无效")
         if initialize:
             self.configuration = config
+            self.camera_info = {"name": s.get("name"), "width": s["width"], "height": s["height"]}
             self.update(width=s["width"], height=s["height"], aim_px=[s["width"]//2, s["height"]//2])
         else:
             require(config == self.configuration, "相机或模式已变化，请重新测量方向与比例")
@@ -308,9 +429,11 @@ class HeadCentering:
         settle_radius = 32
         if self.calibrating and self.fiducial is not None:
             delta = expected-self.tracking_xy
-            prediction = self.fiducial_point + (self.j@delta if self.j is not None else 0)
-            search = (max(12,min(32,int(math.ceil(np.linalg.norm(self.j@delta)*0.5+8))))
-                      if self.j is not None else min(160,max(16,int(math.ceil(250*np.linalg.norm(delta)+10)))))
+            # The tracker sees one jump per sample (up to twice the half-travel), so the
+            # search window grows with the predicted shift.
+            prediction = self.fiducial_point + (self.cal_j@delta if self.cal_j is not None else 0)
+            search = (max(12,min(48,int(math.ceil(np.linalg.norm(self.cal_j@delta)*0.25+10))))
+                      if self.cal_j is not None else min(160,max(16,int(math.ceil(250*np.linalg.norm(delta)+10)))))
             settle_radius = min(48,self.fiducial.radius)
             try:
                 point, _ = self.fiducial.locate(frame, prediction, search=search)
@@ -365,19 +488,20 @@ class HeadCentering:
         require(np.linalg.norm(xy-self.origin) <= SESSION_RADIUS, "超出本次确认的 50 mm 范围，请重新准备")
         require(np.all(xy >= 1) and np.all(xy <= 299), "目标超出机器 1–299 mm 工作边界")
 
-    def move_step(self, target):
+    def move_step(self, target, limit=MAX_STEP, feed=FEED):
         self._check()
         self.camera()
         target = np.asarray(target, dtype=float)
         self.safe_xy(target)
         _, start = self.status()
         require(np.linalg.norm(start-self.last_xy) < ARRIVAL, "检测到外部移动，本次操作已取消")
-        require(np.linalg.norm(target-start) <= MAX_STEP+1e-6, "单步移动超出 0.5 mm")
-        self.record(kind="move", from_xy=start.tolist(), to_xy=target.tolist(), feed=FEED)
+        distance = float(np.linalg.norm(target-start))
+        require(distance <= limit+1e-6, f"单步移动超出 {limit:g} mm")
+        self.record(kind="move", from_xy=start.tolist(), to_xy=target.tolist(), feed=feed)
         self._check()
         self.pending = True  # Set before POST: a timeout can still mean the move was accepted.
-        self.motion.move(target)
-        until, settled = time.monotonic()+8, None
+        self.motion.move(target, feed)
+        until, settled = time.monotonic()+8+2*distance/(feed/60), None
         while time.monotonic() < until:
             self._check()
             s, actual = self.status(moving=True)
@@ -401,25 +525,17 @@ class HeadCentering:
             else:
                 settled = None
             self.cancel.wait(0.04)
-        raise CenterError("移动未在 8 秒内停稳")
-
-    def move_to(self, target):
-        start = self.last_xy.copy()
-        n = max(1, math.ceil(float(np.linalg.norm(target-start))/MAX_STEP))
-        for i in range(1, n+1):
-            self.move_step(start+(np.asarray(target)-start)*i/n)
+        raise CenterError("移动未在预计时间内停稳")
 
     def approach(self, target):
-        """Use the same final +X/+Y approach for measurement endpoints."""
-        endpoints = (np.asarray(target)-APPROACH_MM, np.asarray(target))
-        for endpoint in endpoints:
-            self.safe_xy(endpoint)
-        for endpoint in endpoints:
-            start = self.last_xy.copy()
-            n = max(1, math.ceil(float(np.linalg.norm(endpoint-start))/MAX_STEP))
-            for i in range(1, n+1):
-                self.move_step(start+(endpoint-start)*i/n)
-                self.frame(self.last_xy)
+        """Back off APPROACH_MM on both axes, then finish with a +X/+Y move; one frame at the end."""
+        target = np.asarray(target, dtype=float)
+        pre = target-APPROACH_MM
+        self.safe_xy(pre)
+        self.safe_xy(target)
+        self.move_step(pre, limit=25, feed=TRAVEL_FEED)
+        self.move_step(target, limit=2)
+        return self.frame(self.last_xy)
 
     def reference_image(self, frame, xy, purpose="centering"):
         with self.lock:
@@ -430,6 +546,10 @@ class HeadCentering:
             self.update(reference_id=identifier, reference_url="/api/head/center/reference.png?reference_id="+identifier,
                         reference_purpose=purpose, reference_expires_at=time.time()+REFERENCE_TTL)
 
+    def _edge_ok(self, point):
+        margin = self.fiducial.radius+60
+        return margin <= point[0] <= self.state["width"]-margin and margin <= point[1] <= self.state["height"]-margin
+
     def _prepare(self):
         self.motion.connect()
         _, actual = self.status()
@@ -439,18 +559,20 @@ class HeadCentering:
         self.safe_xy(self.origin)
         self.camera()
         require(self.fiducial is not None, "请先选择标定点")
-        self.j = self.m = None
+        self.cal_j = None
         self.calibrating = True
         self.tracking_xy = self.origin.copy()
         self.settle_details = []
         selected = self.fiducial_point.copy()
         self.frame(self.origin)
         require(np.linalg.norm(self.fiducial_point-selected) <= 1.2, "选点后标记已移动，请重新拍图选点")
-        # Validate the complete calibration and direction-diagnostic route before motion.
-        training = [np.array(p, float) for p in ((1.5,0),(-1.5,0),(0,1.5),(0,-1.5),
-                                                (1.5,1.5),(-1.5,1.5),(-1.5,-1.5),(1.5,-1.5))]
-        checking = [np.array(p, float) for p in ((.65,.9),(-.65,.9),(-.65,-.9),(.65,-.9))]
-        for offset in training+checking+[np.zeros(2),np.array([1.,0.]),np.array([0.,1.])]:
+        edge = "标记离画面边缘太近，请选择靠近画面中央的标记"
+        require(self._edge_ok(self.fiducial_point), edge)
+        # Validate the whole route against the machine limits before the first move.
+        rough = [np.array(p, float) for p in ((2, 0), (0, 2))]
+        main_unit = [np.array(p, float) for p in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        check_unit = [np.array(p, float) for p in ((.6, .5), (-.5, -.6))]
+        for offset in rough+[u*CAL_TRAVEL_MAX for u in main_unit+check_unit]+[np.zeros(2)]:
             self.safe_xy(self.origin+offset)
             self.safe_xy(self.origin+offset-APPROACH_MM)
         self.update(origin_xy=self.origin.tolist())
@@ -466,96 +588,124 @@ class HeadCentering:
                         shift_px=shift.tolist(), point_px=self.fiducial_point.tolist())
             return displacement.copy(), shift.copy()
 
-        for i, offset in enumerate(training):
-            self.update(message=f"单标记比例标定：{i+1}/{len(training)}；正在等待局部画面停稳")
-            pose, shift = sample(offset, "calibration_sample")
+        def fit():
+            return np.linalg.lstsq(np.asarray(poses), np.asarray(image_shifts), rcond=None)[0].T
+
+        unreliable = "测得的比例或方向不可靠，请检查镜头、固定结构和运动"
+        for i, offset in enumerate(rough):
+            self.update(message=f"单标记粗略比例：{i+1}/{len(rough)}；正在等待局部画面停稳")
+            pose, shift = sample(offset, "rough_sample")
             poses.append(pose)
             image_shifts.append(shift)
-        j = np.linalg.lstsq(np.asarray(poses), np.asarray(image_shifts), rcond=None)[0].T
-        singular = np.linalg.svd(j, compute_uv=False)
-        require(np.all(np.isfinite(j)) and singular[-1] >= 3 and singular[0] <= 250 and singular[0]/singular[-1] < 3,
-                "测得的比例或方向不可靠，请检查镜头、固定结构和运动")
-        self.j = j
+        self.cal_j = fit()
+        require(matrix_ok(self.cal_j), unreliable)
+        # Largest half-travel T for which every predicted fiducial position stays well inside the frame.
+        travel = CAL_TRAVEL_MAX
+        while travel >= CAL_TRAVEL_MIN-1e-9 and not all(
+                self._edge_ok(base_point+self.cal_j@(u*travel)) for u in main_unit+check_unit):
+            travel -= 0.5
+        require(travel >= CAL_TRAVEL_MIN-1e-9, edge)
+        for i, unit in enumerate(main_unit):
+            self.update(message=f"单标记比例标定：{i+1}/{len(main_unit)}（行程 ±{travel:.1f} mm）；正在等待局部画面停稳")
+            pose, shift = sample(unit*travel, "calibration_sample")
+            poses.append(pose)
+            image_shifts.append(shift)
+        j = fit()
+        require(matrix_ok(j), unreliable)
+        self.cal_j = j
         inverse = np.linalg.inv(j)
         fit_errors = np.linalg.norm((np.asarray(image_shifts)-np.asarray(poses)@j.T)@inverse.T, axis=1)
+        self.update(message="回到起点复核闭合")
         returns.append(sample(np.zeros(2), "return_check")[1])
         independent = []
-        for i, offset in enumerate(checking):
-            self.update(message=f"独立位置验证：{i+1}/{len(checking)}（不参与拟合）")
-            pose, shift = sample(offset, "independent_check")
+        for i, unit in enumerate(check_unit):
+            self.update(message=f"独立位置验证：{i+1}/{len(check_unit)}（不参与拟合）")
+            pose, shift = sample(unit*travel, "independent_check")
             independent.append(float(np.linalg.norm(inverse@shift-pose)))
-
-        # Measure bidirectional arrival differences separately. They are a diagnostic,
-        # not an unconditional coordinate correction or proof of mechanical backlash.
-        bidirectional = {}
-        for axis, name in enumerate(("x", "y")):
-            groups = {1: [], -1: []}
-            for repeat in range(3):
-                for direction in (1, -1):
-                    self.update(message=f"{name.upper()} 轴双向到位检查：{repeat+1}/3；此项单独报告")
-                    pre = self.origin.copy()
-                    pre[axis] -= direction*APPROACH_MM
-                    self.approach(pre)
-                    start = self.last_xy.copy()
-                    n = max(1, math.ceil(float(np.linalg.norm(self.origin-start))/MAX_STEP))
-                    for k in range(1, n+1):
-                        self.move_step(start+(self.origin-start)*k/n)
-                        self.frame(self.last_xy)
-                    groups[direction].append((inverse@(self.fiducial_point-base_point)).tolist())
-                    self.record(kind="direction_check", axis=name, direction=direction,
-                                repeat=repeat, apparent_mm=groups[direction][-1])
-            positive, negative = np.asarray(groups[1]), np.asarray(groups[-1])
-            vector = np.median(negative,axis=0)-np.median(positive,axis=0)
-            spread = max(float(np.max(np.linalg.norm(group-np.median(group,axis=0),axis=1)))
-                         for group in (positive,negative))
-            bidirectional[name+"_mm"] = abs(float(vector[axis]))
-            bidirectional[name+"_vector_mm"] = vector.tolist()
-            bidirectional[name+"_repeatability_mm"] = spread
-            bidirectional[name+"_samples_mm"] = {"positive": positive.tolist(), "negative": negative.tolist()}
-
-        for i in range(3):
-            self.update(message=f"同向靠近回程复核：{i+1}/3")
+        for i in range(2):
+            self.update(message=f"同向靠近回程复核：{i+1}/2")
             returns.append(sample(np.zeros(2), "return_check")[1])
         returned_mm = np.asarray(returns)@inverse.T
         verify_error = max(independent)
         return_error = float(np.max(np.linalg.norm(returned_mm,axis=1)))
         repeatability = float(np.max(np.linalg.norm(returned_mm-np.median(returned_mm,axis=0),axis=1)))
+        warnings = []
+        if return_error > WARN_CLOSURE_MM:
+            warnings.append(f"回程误差 {return_error:.3f} mm 偏大；开环移动受机械重复性限制，点击居中依靠视觉反馈修正。")
+        if repeatability > WARN_REPEATABILITY_MM:
+            warnings.append(f"同向回程重复性 {repeatability:.3f} mm 偏大；开环移动受机械重复性限制，建议运行重复性测试。")
         measured = {"prediction_mm": verify_error, "independent_errors_mm": independent,
                     "closure_mm": return_error, "repeatability_mm": repeatability,
-                    "fit_max_mm": float(max(fit_errors)), "condition": float(np.linalg.cond(j)),
+                    "fit_max_mm": float(max(fit_errors)), "travel_mm": travel, "condition": float(np.linalg.cond(j)),
                     "pixel_shift_per_machine_mm": j.tolist(), "machine_delta_per_pixel": (-inverse).tolist(),
-                    "backlash": bidirectional, "approach_mm": APPROACH_MM,
+                    "approach_mm": APPROACH_MM, "warnings": warnings,
                     "approach": "标定采样先退让 X/Y 各 1 mm，再沿正方向靠近；点击以局部视觉反馈修正",
                     "settling": {"samples":len(self.settle_details), "min_window_s":SETTLE_WINDOW,
                                  "max_motion_px":max((v["motion_px"] for v in self.settle_details),default=0.0)},
-                    "thresholds":THRESHOLDS.copy(), "training_points":len(training), "independent_points":len(checking),
+                    "thresholds":{**THRESHOLDS, "closure_mm_warning":WARN_CLOSURE_MM,
+                                  "repeatability_mm_warning":WARN_REPEATABILITY_MM},
+                    "training_points":len(poses), "independent_points":len(check_unit),
                     "scope": "当前高度、局部范围、固定速度下的相机居中检查；非完整镜头畸变或针尖落点标定"}
-        failed = [name for name, limit in THRESHOLDS.items() if measured[name] > limit]
-        if max(bidirectional["x_repeatability_mm"],bidirectional["y_repeatability_mm"]) > 0.15:
-            failed.append("direction_repeatability")
+        # Only the matrix quality decides; closure and repeatability are mechanical diagnostics.
+        failed = [name for name, limit in THRESHOLDS.items() if measured[name]/travel > limit]
         measured["passed"] = not failed
         measured["failed_checks"] = failed
         self.update(validation=measured)
-        labels = {"fit_max_mm":"拟合", "prediction_mm":"独立验证", "closure_mm":"回程", "repeatability_mm":"重复性",
-                  "direction_repeatability":"双向检查重复性"}
+        labels = {"fit_max_mm":"拟合", "prediction_mm":"独立验证"}
         require(not failed, "局部标定未通过："+"、".join(labels[name] for name in failed)
-                +f"；独立 {verify_error:.3f} mm / 回程 {return_error:.3f} mm。请查看报告，检查标记、光照、固定与机构重复性")
-        self.j, self.m = j, -inverse
+                +f"；独立 {verify_error:.3f} mm / 拟合 {measured['fit_max_mm']:.3f} mm（行程 ±{travel:.1f} mm）。"
+                "请查看报告，检查标记、光照与固定")
         self.calibrating = False
         self.settle_point = self.fiducial_point.copy()
         final_frame = self.frame(self.last_xy)
         self.settle_point = None
         with self.lock:
             self._check()
+            self.j, self.m, self.cal_j = j, -inverse, None
+            self.cal_camera = dict(self.camera_info)
+            saved_at = datetime.now(timezone.utc).isoformat()
+            try:
+                write_json(self.log_dir/"local_calibration.json",
+                           {"schema": 1, "saved_at": saved_at, "camera": self.cal_camera,
+                            "pixel_shift_per_machine_mm": j.tolist(), "validation": measured})
+            except OSError:
+                warnings.append("标定矩阵未能保存到磁盘，重启后需要重新标定。")
             self.reference_image(final_frame, self.last_xy)
-            self.update(prepared=True, phase="ready", message="局部标定与独立检查通过，可切换点击焊点居中；未标定镜头畸变和针尖偏移。")
+            self.update(prepared=True, phase="ready", validation=measured,
+                        calibration={"source": "session", "saved_at": saved_at,
+                                     "px_per_mm": float(np.mean(np.linalg.svd(j, compute_uv=False))),
+                                     "resolution": [self.cal_camera["width"], self.cal_camera["height"]],
+                                     "warnings": list(warnings)},
+                        message="局部标定通过，可切换点击焊点居中；未标定镜头畸变和针尖偏移。"
+                        +("".join(" 注意："+w for w in warnings)))
+
+    def _anchor_camera(self):
+        """Re-anchor to the machine's current position and check the matrix still fits the camera."""
+        self.motion.connect()
+        _, actual = self.status()
+        self.origin = self.last_xy = actual.copy()
+        self.safe_xy(actual)
+        self.camera(initialize=True)
+        if self.cal_camera != self.camera_info:
+            self.j = self.m = self.cal_camera = None
+            self.update(prepared=False, calibration=None)
+            raise CenterError("已保存的标定与当前相机或分辨率不符，请重新标定")
+        self.update(origin_xy=actual.tolist())
+        return actual
 
     def _capture(self):
-        _, actual = self.status()
-        require(np.linalg.norm(actual-self.last_xy) < ARRIVAL, "机器在其他页面移动过，请重新测量方向与比例")
-        self.safe_xy(actual)
+        actual = self._anchor_camera()
         self.reference_image(self.frame(actual), actual)
-        self.update(phase="ready", message="已拍摄新的选点图，点击焊点即可开始相机居中。", target_px=None, error_px=None)
+        self.update(phase="ready", message="已拍摄新的选点图，点击焊点即可开始相机居中。",
+                    target_px=None, error_px=None, error_mm=None)
+
+    def _centered(self, current, error, message):
+        error_mm = float(np.linalg.norm(self.m@error))
+        with self.lock:
+            self._check()
+            self.reference_image(current, self.last_xy)
+            self.update(phase="success", error_px=float(np.linalg.norm(error)), error_mm=error_mm,
+                        message=message.format(px=float(np.linalg.norm(error)), mm=error_mm))
 
     def _center(self, point, reference, xy):
         template = target_patch(reference, point)
@@ -564,60 +714,110 @@ class HeadCentering:
         target, _ = track_target(reference, current, point, [0,0], template)
         require(np.linalg.norm(target-point) <= 1.2, "拍照后 PCB 或相机发生移动，请重新拍图")
         aim = np.asarray(self.state["aim_px"], dtype=float)
-        previous_error = float(np.linalg.norm(target-aim))
-        no_progress, stable, travel = 0, 0, 0.0
-        for step in range(61):
+        low = np.array([34.0, 34.0])
+        high = np.array([self.state["width"]-35.0, self.state["height"]-35.0])
+        moves, travel = 0, 0.0
+        while True:
             self._check()
-            error = float(np.linalg.norm(target-aim))
-            self.update(target_px=target.tolist(), error_px=error, message=f"相机居中中：第 {step} 步，剩余 {error:.2f} px")
-            self.record(kind="observation", xy=self.last_xy.tolist(), target_px=target.tolist(), error_px=error)
-            if error <= 2.0:
-                stable += 1
-                if stable >= 2:
-                    with self.lock:
-                        self._check()
-                        self.reference_image(current, self.last_xy)
-                        self.update(phase="success", message=f"相机已居中，连续两帧误差 ≤ 2 px（本次 {error:.2f} px）。未补偿针尖偏移。")
-                    return
+            error = target-aim
+            self.update(target_px=target.tolist(), error_px=float(np.linalg.norm(error)),
+                        message=f"相机居中中：第 {moves} 步，剩余 {np.linalg.norm(error):.2f} px")
+            self.record(kind="observation", xy=self.last_xy.tolist(), target_px=target.tolist(),
+                        error_px=float(np.linalg.norm(error)))
+            if np.linalg.norm(error) <= CENTER_TOLERANCE_PX:
+                # One more look at the stationary scene before declaring success.
                 self.settle_point = target.copy()
                 following = self.frame(self.last_xy)
                 target, _ = track_target(current, following, target, [0,0], template)
                 current = following
-                continue
-            stable = 0
-            require(step < 60, "达到本次 60 步上限，已停止")
-            delta = self.m@(target-aim)
+                error = target-aim
+                self.record(kind="observation", xy=self.last_xy.tolist(), target_px=target.tolist(),
+                            error_px=float(np.linalg.norm(error)))
+                if np.linalg.norm(error) <= CENTER_TOLERANCE_PX:
+                    self._centered(current, error, "相机已居中（剩余 {px:.2f} px，约 {mm:.3f} mm）。未补偿针尖偏移。")
+                    return
+            if moves >= CENTER_ITERATIONS:
+                break
+            moves += 1
+            delta = self.m@error
             length = float(np.linalg.norm(delta))
-            require(length > 1e-6, "换算出的移动量无效")
-            delta *= min(0.7, MAX_STEP/length)
+            require(np.all(np.isfinite(delta)) and length > 1e-6, "换算出的移动量无效")
             proposed = self.last_xy+delta
             self.safe_xy(proposed)
             require(np.linalg.norm(proposed-xy) <= CLICK_DISTANCE+1e-6, "本次移动超过 20 mm 范围，已停止")
-            travel += float(np.linalg.norm(delta))
+            travel += length
             require(travel <= 30, "本次累计移动过长，已停止")
-            actual = self.move_step(proposed)
-            self.settle_point = target+self.j@delta
-            following = self.frame(actual)
-            prediction = self.j@delta
-            tracked, detail = track_target(current, following, target, prediction, template)
-            observed = tracked-target
-            require(float(observed@prediction) >= -2.0, "观察到的方向与预计不符，已停止")
-            require(np.linalg.norm(observed-prediction) <= max(3, np.linalg.norm(prediction)*0.7),
-                    "本步图像位移偏离预计，请重新测量比例")
-            new_error = float(np.linalg.norm(tracked-aim))
-            require(new_error <= previous_error+3.0, "目标正在远离中心，已停止")
-            no_progress = no_progress+1 if new_error > previous_error-0.25 else 0
-            require(no_progress < 4, "连续四步没有明显靠近中心，已停止")
+            self.settle_point = np.clip(target+self.j@delta, low, high)
+            before = self.last_xy.copy()
+            following = self.approach(proposed)
+            prediction = self.j@(self.last_xy-before)
+            found, detail = reacquire(current, following, target, prediction, template)
+            observed = found-target
+            require(np.linalg.norm(observed-prediction) <= max(3.0, 0.15*np.linalg.norm(prediction)),
+                    "本步图像位移偏离预计，请重新标定")
             self.record(kind="track", displacement_px=observed.tolist(), **detail)
-            previous_error, target, current = new_error, tracked, following
-        raise CenterError("本次居中未完成")
+            target, current = found, following
+        error = target-aim
+        remaining = float(np.linalg.norm(error))
+        if remaining <= CENTER_ACCEPT_PX:
+            self._centered(current, error, "已尽力居中：剩余 {px:.2f} px（约 {mm:.3f} mm）；"
+                           f"未达到 {CENTER_TOLERANCE_PX} px，受机械重复性限制。未补偿针尖偏移。")
+            return
+        raise CenterError(f"居中未达标：{CENTER_ITERATIONS} 步后仍剩余 {remaining:.2f} px"
+                          f"（约 {float(np.linalg.norm(self.m@error)):.3f} mm），已停止")
+
+    def _repeatability(self):
+        actual = self._anchor_camera()
+        origin = actual.copy()
+        reach = 2.0
+        directions = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}
+        for unit in directions.values():
+            for offset in (np.asarray(unit)*reach, np.zeros(2)):
+                self.safe_xy(origin+offset)
+                self.safe_xy(origin+offset-APPROACH_MM)
+        inverse = np.linalg.inv(self.j)
+        self.settle_point = np.array([self.state["width"]/2, self.state["height"]/2])
+        base = self.approach(origin)
+        modes = {"direct": [], "one_sided": []}
+        by_direction = {name: [] for name in directions}
+        for name, unit in directions.items():
+            out = origin+np.asarray(unit)*reach
+            for repeat in range(5):
+                self.update(message=f"重复性测试：{name} 方向 {repeat+1}/5")
+                self.move_step(out, limit=reach+0.5)
+                self.move_step(origin, limit=reach+0.5)
+                shift, _ = image_shift(base, self.frame(self.last_xy))
+                error = inverse@shift
+                modes["direct"].append(error)
+                by_direction[name].append(error)
+                self.move_step(out, limit=reach+0.5)
+                shift, _ = image_shift(base, self.approach(origin))
+                modes["one_sided"].append(inverse@shift)
+                self.record(kind="repeatability", direction=name, repeat=repeat,
+                            direct_mm=modes["direct"][-1].tolist(), one_sided_mm=modes["one_sided"][-1].tolist())
+
+        def spread(values):
+            values = np.asarray(values)
+            deviation = np.abs(values-np.median(values, axis=0)).max(axis=0)
+            return {"x": float(deviation[0]), "y": float(deviation[1])}
+
+        direct, one_sided = spread(modes["direct"]), spread(modes["one_sided"])
+        report = {"created_at": datetime.now(timezone.utc).isoformat(), "samples": len(modes["direct"]),
+                  "direct_mm": direct, "one_sided_mm": one_sided,
+                  "direct_by_direction_mm": {k: np.mean(v, axis=0).tolist() for k, v in by_direction.items()}}
+        write_json(self.log_dir/"latest_repeatability.json", report)
+        self.settle_point = None
+        self._drop_reference()
+        self.update(repeatability=report, phase="ready",
+                    message=f"直接到位散布 X {direct['x']:.3f} / Y {direct['y']:.3f} mm；"
+                            f"同向靠近 X {one_sided['x']:.3f} / Y {one_sided['y']:.3f} mm")
 
     def _begin(self, phase, message, worker):
         # Caller holds self.lock. No second worker can clear another's cancel flag.
         require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中，请等待")
         self.cancel.clear()
         self.stop_failure = None
-        self.deadline = time.monotonic()+(900 if phase == "preparing" else 240 if phase == "centering" else 30)
+        self.deadline = time.monotonic()+(900 if phase == "preparing" else 300 if phase == "diagnosing" else 240 if phase == "centering" else 30)
         self.operation = phase
         self.update(busy=True, phase=phase, message=message, history=[])
         threading.Thread(target=self._run, args=(worker,), daemon=True, name="head-centering").start()
@@ -636,21 +836,25 @@ class HeadCentering:
                     self.motion.stop()
                 except Exception:
                     reason += "；急停通信也失败，请使用机器物理停止措施"
-            self.update(prepared=False, phase="stopped" if self.cancel.is_set() else "error", message=reason)
+            # The active matrix survives; only the frozen image is dropped.
+            self._drop_reference()
+            self.update(phase="stopped" if self.cancel.is_set() else "error", message=reason)
             self.record(kind="error", message=reason)
         finally:
             with self.lock:
                 if self.cancel.is_set():
-                    self.update(prepared=False, phase="stopped", message=self.stop_failure or "已停止；继续前请重新回零并准备。")
+                    self._drop_reference()
+                    self.update(phase="stopped", message=self.stop_failure or "已停止；请重新回零后拍图。")
                 self.pending = False
                 self.calibrating = False
+                self.cal_j = None
                 self.settle_point = None
                 self.deadline = None
                 saved = copy.deepcopy(self.state)  # Deliberately excludes authentication token.
                 saved["busy"] = False
                 if operation == "preparing":
                     self.last_report = {"schema":2, "method":"local_fiducial_v2", "created_at":datetime.now(timezone.utc).isoformat(),
-                                        "accepted":bool(saved["prepared"]), "result":saved,
+                                        "accepted":saved["phase"] == "ready" and bool((saved["validation"] or {}).get("passed")), "result":saved,
                                         "automatic_reuse":False, "lens_distortion_calibrated":False, "probe_offset_applied":False}
                     self.update(report_url="/api/head/center/report.json")
                     report_copy = copy.deepcopy(self.last_report)
@@ -671,7 +875,8 @@ class HeadCentering:
             finally:
                 with self.lock:
                     if self.cancel.is_set():
-                        self.update(prepared=False, phase="stopped", message=self.stop_failure or "已停止；继续前请重新回零并准备。")
+                        self._drop_reference()
+                        self.update(phase="stopped", message=self.stop_failure or "已停止；请重新回零后拍图。")
                     self.update(busy=False)
 
     def _selection(self):
@@ -689,11 +894,7 @@ class HeadCentering:
     def selection(self):
         with self.lock:
             require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中")
-            self.fiducial = None
-            self.reference = None
-            self.j = self.m = None
-            self.update(prepared=False, calibration_target=None, reference_id=None, reference_url=None,
-                        reference_purpose=None, reference_expires_at=None, target_px=None, error_px=None)
+            self._drop_reference()
             self._begin("capturing_selection", "正在拍摄标定选点图（不移动）…", self._selection)
             return self.snapshot()
 
@@ -733,7 +934,7 @@ class HeadCentering:
             require(not self.state["busy"] and not self.stopping, "已有操作或急停进行中")
             require(self.state["phase"] == "target_ready" and self.fiducial is not None, "请先拍图并选择同平面标记")
             self._check_selection(body.get("reference_id"))
-            self.update(prepared=False, target_px=None, error_px=None, validation=None)
+            self.update(target_px=None, error_px=None, validation=None)
             self._begin("preparing", "正在使用同一局部标记自动标定方向、比例与双向到位差…", self._prepare)
             return self.snapshot()
 
@@ -741,6 +942,13 @@ class HeadCentering:
         with self.lock:
             require(self.state["prepared"], "请先完成当前 PCB 高度下的方向与比例检查")
             self._begin("capturing", "正在拍摄停稳后的选点图…", self._capture)
+            return self.snapshot()
+
+    def repeatability(self, body):
+        require(body.get("clearance_confirmed") is True, "请先确认 PCB、相机固定且周围 5 mm 无碰撞", 400)
+        with self.lock:
+            require(self.state["prepared"] and self.m is not None, "请先完成当前 PCB 高度下的方向与比例检查")
+            self._begin("diagnosing", "正在测量机械重复性（共 40 次小移动）…", self._repeatability)
             return self.snapshot()
 
     def start(self, body):
@@ -763,7 +971,8 @@ class HeadCentering:
         with self.lock:
             self.cancel.set()  # This short state lock is never held during a move or poll.
             self.stopping += 1
-            self.update(prepared=False, phase="stopped", message="已请求急停；继续前请重新回零并准备。")
+            self._drop_reference()
+            self.update(phase="stopped", message="已停止；请重新回零后拍图。")
         try:
             self.motion.stop()
         except Exception:
@@ -834,6 +1043,8 @@ def make_blueprint(camera_getter, controller=None):
             return jsonify(service.capture())
         if action == "start":
             return jsonify(service.start(data))
+        if action == "repeatability":
+            return jsonify(service.repeatability(data))
         if action == "stop":
             return jsonify(service.stop())
         raise CenterError("未知操作", 404)
